@@ -1,0 +1,256 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-lime: var(--lime);
+  --color-lime-bright: var(--lime-bright);
+  --color-border: var(--border);
+  --color-border-lime: var(--border-lime);
+
+  --font-display: var(--font-display);
+  --font-accent: var(--font-accent);
+  --font-body: var(--font-body);
+}
+
+:root {
+  --bg: #111111;
+  --surface: #171717;
+  --surface-2: #202020;
+  --surface-3: #282828;
+
+  --fg: #F4F4F0;
+  --muted: #9C9C96;
+
+  --lime: #C8FF2E;
+  --lime-bright: #D9FF66;
+  --lime-glow: rgba(200, 255, 46, 0.22);
+
+  --border: rgba(255, 255, 255, 0.10);
+  --border-lime: rgba(200, 255, 46, 0.35);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    color-scheme: dark;
+    background-color: var(--bg);
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body), sans-serif;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: var(--lime);
+    color: #111111;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display), sans-serif;
+}
+
+.font-accent {
+  font-family: var(--font-accent), cursive;
+}
+
+.font-body {
+  font-family: var(--font-body), sans-serif;
+}
+
+.hero-headline {
+  font-size: clamp(2rem, 6.2vw, 5.5rem);
+  line-height: 0.96;
+  letter-spacing: -0.04em;
+  font-weight: 800;
+}
+
+@media (max-width: 380px) {
+  .hero-headline {
+    font-size: 1.85rem;
+    line-height: 1.02;
+  }
+}
+
+/* Perspective wireframe grid + radial lime zenith haze */
+.hero-grid-bg {
+  background-image:
+    radial-gradient(ellipse 65% 50% at 50% 34%, rgba(200, 255, 46, 0.14) 0%, rgba(200, 255, 46, 0.03) 45%, transparent 72%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+  background-size: 100% 100%, 56px 56px, 56px 56px;
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 45%, #000 35%, transparent 100%);
+}
+
+/* Perspective floor grid near bottom of hero */
+.hero-floor-grid {
+  background-image:
+    linear-gradient(to right, rgba(200, 255, 46, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(200, 255, 46, 0.12) 1px, transparent 1px);
+  background-size: 48px 48px;
+  transform: perspective(520px) rotateX(68deg);
+  transform-origin: center top;
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.75) 45%, transparent 100%);
+}
+
+/* Marquee strip */
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 34s linear infinite;
+  will-change: transform;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* Gentle floating bob for hero centerpiece wrapper */
+@keyframes float-bob {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+.float-cube {
+  animation: float-bob 4.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Slow continuous rotation for circular pedestal SVG text */
+@keyframes spin-pedestal {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin-slow {
+  animation: spin-pedestal 26s linear infinite;
+  transform-origin: center;
+}
+
+/* Glowing lime pedestal floor disc & upward rays */
+.pedestal-glow {
+  background:
+    radial-gradient(ellipse 65% 40% at 50% 62%, rgba(200, 255, 46, 0.45) 0%, rgba(200, 255, 46, 0.16) 45%, transparent 75%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.08) 0px,
+      rgba(255, 255, 255, 0.08) 2px,
+      transparent 2px,
+      transparent 10px
+    );
+  mask-image: radial-gradient(ellipse 75% 65% at 50% 55%, #000 35%, transparent 78%);
+}
+
+/* Dramatic vertical green equalizer beam behind registration CTA */
+.cta-equalizer-bg {
+  background-image:
+    radial-gradient(ellipse 70% 55% at 50% 52%, rgba(200, 255, 46, 0.42) 0%, rgba(200, 255, 46, 0.12) 48%, transparent 76%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(200, 255, 46, 0.28) 0px,
+      rgba(200, 255, 46, 0.28) 14px,
+      transparent 14px,
+      transparent 28px
+    );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.9) 30%,
+    rgba(0, 0, 0, 0.9) 70%,
+    transparent 100%
+  );
+}
+
+/* Outlined display stroke for alternating marquee tokens */
+.text-stroke-fg {
+  -webkit-text-stroke: 1.25px rgba(244, 244, 240, 0.72);
+  color: transparent;
+}
+
+/* Kinetic dual-arrow swap hover micro-interaction (00:03-00:04, 00:10) */
+.kinetic-arrow-wrap {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kinetic-arrow-primary,
+.kinetic-arrow-secondary {
+  position: absolute;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kinetic-arrow-primary {
+  transform: translate(0, 0);
+}
+
+.kinetic-arrow-secondary {
+  transform: translate(-135%, 135%);
+}
+
+.group:hover .kinetic-arrow-primary {
+  transform: translate(135%, -135%);
+}
+
+.group:hover .kinetic-arrow-secondary {
+  transform: translate(0, 0);
+}
+
+/* Smooth CSS grid-row accordion expansion (00:14-00:16) */
+.accordion-grid {
+  display: grid;
+  transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track,
+  .float-cube,
+  .spin-slow {
+    animation: none;
+  }
+
+  .kinetic-arrow-primary,
+  .kinetic-arrow-secondary,
+  .accordion-grid {
+    transition: none;
+  }
+
+  .group:hover .kinetic-arrow-primary {
+    transform: translate(0, 0);
+  }
+
+  .group:hover .kinetic-arrow-secondary {
+    transform: translate(-135%, 135%);
+  }
+}
