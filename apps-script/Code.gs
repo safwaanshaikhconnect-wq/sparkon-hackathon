@@ -79,12 +79,21 @@ function getConfig_() {
   var sharedToken =
     rawToken && String(rawToken).trim() ? String(rawToken).trim() : "";
 
+  var rawOpen = props.getProperty("REGISTRATION_OPEN");
+  var openNorm = rawOpen ? String(rawOpen).trim().toLowerCase() : "true";
+  var registrationOpen =
+    openNorm !== "false" &&
+    openNorm !== "0" &&
+    openNorm !== "no" &&
+    openNorm !== "closed";
+
   return {
     capacity: capacity,
     deadlineIst: deadlineIst,
     sheetName: sheetName,
     spreadsheetId: spreadsheetId,
     sharedToken: sharedToken,
+    registrationOpen: registrationOpen,
   };
 }
 
@@ -447,7 +456,7 @@ function doGet() {
 
     var reason = "OPEN";
     var open = true;
-    if (pastDeadline) {
+    if (!cfg.registrationOpen || pastDeadline) {
       reason = "CLOSED";
       open = false;
     } else if (registered >= cfg.capacity) {
@@ -586,7 +595,18 @@ function doPost(e) {
       }
     }
 
-    // 2. Deadline check in Asia/Kolkata
+    // 2. Manual close or deadline check in Asia/Kolkata
+    if (!cfg.registrationOpen) {
+      return jsonResponse_({
+        ok: false,
+        code: "CLOSED",
+        registered: registered,
+        capacity: cfg.capacity,
+        spotsLeft: Math.max(0, cfg.capacity - registered),
+        message: "Registrations are currently closed.",
+      });
+    }
+
     if (isPastDeadline_(now, cfg.deadlineIst)) {
       return jsonResponse_({
         ok: false,

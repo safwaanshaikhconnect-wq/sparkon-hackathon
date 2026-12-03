@@ -252,35 +252,37 @@ export function TracksSection() {
                   </button>
 
                   {/* Mobile Inline Expandable Content Directly Under Track Box */}
-                  <div
-                    className={`lg:hidden accordion-grid ${
-                      isMobileOpen
-                        ? "grid-rows-[1fr] opacity-100"
-                        : "grid-rows-[0fr] opacity-0"
-                    }`}
-                  >
-                    <div className="overflow-hidden">
-                      <div className="px-5 pb-5 pt-4 border-t border-[var(--border)] bg-[var(--surface)]/80">
-                        <p className="text-sm text-[var(--fg)]/85 leading-relaxed mb-5">
-                          {track.summary}
-                        </p>
+                  <div className="lg:hidden">
+                    <div
+                      className={`accordion-grid ${
+                        isMobileOpen
+                          ? "grid-rows-[1fr] opacity-100"
+                          : "grid-rows-[0fr] opacity-0"
+                      }`}
+                    >
+                      <div className="overflow-hidden">
+                        <div className="px-5 pb-5 pt-4 border-t border-[var(--border)] bg-[var(--surface)]/80">
+                          <p className="text-sm text-[var(--fg)]/85 leading-relaxed mb-5">
+                            {track.summary}
+                          </p>
 
-                        <div className="pt-4 border-t border-[var(--border)]">
-                          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--lime)] mb-3">
-                            <Sparkles size={13} />
-                            <span>8-Hour Rapid MVP Starter Ideas</span>
+                          <div className="pt-4 border-t border-[var(--border)]">
+                            <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--lime)] mb-3">
+                              <Sparkles size={13} />
+                              <span>8-Hour Rapid MVP Starter Ideas</span>
+                            </div>
+                            <ul className="space-y-2.5">
+                              {track.mvpIdeas.map((idea) => (
+                                <li
+                                  key={idea}
+                                  className="flex items-start gap-2.5 text-xs text-[var(--muted)] leading-relaxed"
+                                >
+                                  <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[var(--lime)] shrink-0" />
+                                  <span>{idea}</span>
+                                </li>
+                              ))}
+                            </ul>
                           </div>
-                          <ul className="space-y-2.5">
-                            {track.mvpIdeas.map((idea) => (
-                              <li
-                                key={idea}
-                                className="flex items-start gap-2.5 text-xs text-[var(--muted)] leading-relaxed"
-                              >
-                                <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[var(--lime)] shrink-0" />
-                                <span>{idea}</span>
-                              </li>
-                            ))}
-                          </ul>
                         </div>
                       </div>
                     </div>

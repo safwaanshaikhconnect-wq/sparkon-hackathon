@@ -560,6 +560,19 @@ async function runTests() {
     assert.equal(env.rows.length, 2);
   });
 
+  await test("12. Manual REGISTRATION_OPEN=false closes GET and POST immediately", async () => {
+    const env = createAppsScriptSandbox();
+    env.scriptProps.set("REGISTRATION_OPEN", "false");
+
+    const status = env.callGet();
+    assert.equal(status.open, false);
+    assert.equal(status.reason, "CLOSED");
+
+    const post = env.callPost(makeValidPayload({ submissionKey: "manual-close-1" }));
+    assert.equal(post.ok, false);
+    assert.equal(post.code, "CLOSED");
+  });
+
   console.log(`\nAll ${passed} automated registration tests passed!`);
 }
 

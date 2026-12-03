@@ -14,7 +14,6 @@ import {
   Plus,
   RefreshCw,
   Trash2,
-  Users,
 } from "lucide-react";
 import { REGISTRATION_CONFIG } from "@/lib/registration-config";
 import {
@@ -501,12 +500,6 @@ export function RegistrationPageClient() {
   const isFull =
     !receipt && statusState.kind === "ready" && statusState.reason === "FULL";
 
-  const isLowSpots =
-    statusState.kind === "ready" &&
-    statusState.open &&
-    statusState.spotsLeft > 0 &&
-    statusState.spotsLeft <= REGISTRATION_CONFIG.lowSpotsThreshold;
-
   return (
     <div
       ref={pageRef}
@@ -543,66 +536,20 @@ export function RegistrationPageClient() {
           </p>
         </div>
 
-        {/* Live Capacity & Deadline Bar */}
+        {/* Availability & Deadline Bar (no live spot numbers shown) */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/80 px-5 py-3.5 mb-10">
           <div className="flex items-center gap-2.5 flex-wrap">
-            {statusState.kind === "loading" && (
-              <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--muted)]">
-                <span className="w-2 h-2 rounded-full bg-[var(--lime)] animate-pulse" />
-                Checking live spots&hellip;
-              </span>
-            )}
-
-            {statusState.kind === "ready" && (
-              <div
-                className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-xs font-semibold ${
-                  !statusState.open
-                    ? "border-red-400/40 bg-red-500/10 text-red-300"
-                    : isLowSpots
-                      ? "border-[var(--lime)] bg-[var(--lime)]/15 text-[var(--lime)] shadow-[0_0_20px_rgba(200,255,46,0.18)]"
-                      : "border-[var(--border-lime)] bg-[var(--lime)]/10 text-[var(--lime)]"
-                }`}
-              >
-                <span
-                  className={`w-2 h-2 rounded-full ${
-                    !statusState.open
-                      ? "bg-red-400"
-                      : isLowSpots
-                        ? "bg-[var(--lime)] animate-ping"
-                        : "bg-[var(--lime)]"
-                  }`}
-                />
-                <span className="tabular-nums">
-                  Spots left: {statusState.spotsLeft} / {statusState.capacity}
-                </span>
-                {isLowSpots && (
-                  <span className="uppercase tracking-wider text-[10px] font-bold">
-                    &bull; Filling Fast
-                  </span>
-                )}
-              </div>
-            )}
-
-            {(statusState.kind === "unconfigured" ||
-              statusState.kind === "error") && (
-              <div className="flex items-center gap-2 text-xs text-[var(--muted)]">
-                <Users size={14} className="text-[var(--lime)] shrink-0" />
+            {isFull || isClosed ? (
+              <div className="inline-flex items-center gap-2 rounded-full border border-red-400/40 bg-red-500/10 px-3.5 py-1 text-xs font-semibold text-red-300">
+                <span className="w-2 h-2 rounded-full bg-red-400" />
                 <span>
-                  Capacity: {REGISTRATION_CONFIG.capacityFallback} teams &bull;{" "}
-                  {statusState.kind === "error"
-                    ? "Live count unavailable"
-                    : "Backend URL pending configuration"}
+                  {isFull ? "Registrations Full" : "Registrations Closed"}
                 </span>
-                {statusState.kind === "error" && (
-                  <button
-                    type="button"
-                    onClick={() => void loadStatus()}
-                    className="inline-flex items-center gap-1 text-[var(--lime)] hover:underline ml-1 cursor-pointer"
-                  >
-                    <RefreshCw size={12} />
-                    <span>Retry</span>
-                  </button>
-                )}
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--border-lime)] bg-[var(--lime)]/10 px-3.5 py-1 text-xs font-semibold text-[var(--lime)]">
+                <span className="w-2 h-2 rounded-full bg-[var(--lime)] animate-pulse" />
+                <span>Limited Seats &bull; Register Early</span>
               </div>
             )}
           </div>
@@ -690,11 +637,7 @@ export function RegistrationPageClient() {
               Registrations Full
             </h2>
             <p className="mt-3 text-sm sm:text-base text-[var(--muted)] max-w-md mx-auto leading-relaxed">
-              All{" "}
-              {statusState.kind === "ready"
-                ? statusState.capacity
-                : REGISTRATION_CONFIG.capacityFallback}{" "}
-              team spots for Sparkon Hackathon have been claimed. Thank you for
+              Registrations for Sparkon Hackathon are now full. Thank you for
               the overwhelming response!
             </p>
             <div className="mt-8 flex justify-center">
@@ -718,9 +661,8 @@ export function RegistrationPageClient() {
               Registrations Closed
             </h2>
             <p className="mt-3 text-sm sm:text-base text-[var(--muted)] max-w-md mx-auto leading-relaxed">
-              Registrations for Sparkon Hackathon closed on 12 December 2026 at
-              11:59 PM IST. See registered builders on 14 December at KAHE,
-              Coimbatore!
+              Registrations for Sparkon Hackathon are now closed. See registered
+              builders on 14 December at KAHE, Coimbatore!
             </p>
             <div className="mt-8 flex justify-center">
               <KineticButton variant="outline" href="/">

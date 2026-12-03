@@ -84,8 +84,9 @@ You can update capacity or deadline in **two ways**:
 
 1. **Instant update (no redeploy needed):**
    Open Apps Script **Project Settings → Script Properties** and update:
-   - `CAPACITY` (e.g. `40`, or temporarily set it to the current registration count to test the Full state)
-   - `DEADLINE_IST` (e.g. `2026-12-12T23:59:59+05:30`, or a past ISO timestamp like `2026-01-01T00:00:00+05:30` to test the Closed state)
+   - `REGISTRATION_OPEN` (set to `false` to manually close registrations immediately at any time; remove or set to `true` to reopen)
+   - `CAPACITY` (e.g. `40`, or temporarily set it to the current registration count to trigger the Full state)
+   - `DEADLINE_IST` (e.g. `2026-12-12T23:59:59+05:30`, or a past ISO timestamp like `2026-01-01T00:00:00+05:30` to close by deadline)
    Script Property changes take effect immediately on the next `doGet` / `doPost` call.
 2. **Code default update:**
    Edit `DEFAULT_CAPACITY` or `DEFAULT_DEADLINE_IST` at the top of [`apps-script/Code.gs`](apps-script/Code.gs), then **redeploy as a New version** (Section 3).
