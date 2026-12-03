@@ -266,7 +266,7 @@ export function Hero() {
             8 HRS
           </p>
           <p className="text-[11px] sm:text-xs text-[var(--muted)] mt-1.5">
-            Rapid Sprint &bull; Date {EVENT.dateLabel}
+            Rapid Sprint &bull; {EVENT.dateLabel}
           </p>
         </div>
 

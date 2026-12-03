@@ -13,6 +13,7 @@ import {
   RotaractPlaceholderLogo,
   SparkonLogoMark,
 } from "@/components/shared/Logos";
+import { SafiiSignature } from "@/components/shared/SafiiSignature";
 
 const FOOTER_LINKS = [
   { label: "Home", id: "hero", href: "/#hero" },
@@ -202,14 +203,12 @@ export function Footer() {
             </div>
           </div>
 
-          <div className="mt-8 pt-5 border-t border-[var(--border)] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[var(--muted)]">
+          <div className="mt-8 pt-5 border-t border-[var(--border)] flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[var(--muted)]">
             <span>
               &copy; 2026 {EVENT.name} &bull; Rotaract Club of KAHE &times; AI
               Spark
             </span>
-            <span className="text-[var(--lime)] font-medium">
-              8-Hour Rapid SDG Hackathon
-            </span>
+            <SafiiSignature />
           </div>
         </div>
       </div>

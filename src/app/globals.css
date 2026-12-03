@@ -233,16 +233,41 @@
   transition: grid-template-rows 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
 }
 
+/* Luminous breathing glow for builder signature */
+@keyframes signature-pulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 6px rgba(255, 214, 122, 0.42))
+      drop-shadow(0 0 14px rgba(255, 196, 86, 0.2));
+  }
+  50% {
+    filter: drop-shadow(0 0 10px rgba(255, 224, 145, 0.72))
+      drop-shadow(0 0 22px rgba(255, 196, 86, 0.38));
+  }
+}
+
+.signature-glow {
+  animation: signature-pulse 3.6s ease-in-out infinite;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), filter 0.3s ease;
+}
+
+.group:hover .signature-glow {
+  filter: drop-shadow(0 0 12px rgba(255, 228, 158, 0.9))
+    drop-shadow(0 0 26px rgba(255, 196, 86, 0.55));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .marquee-track,
   .float-cube,
-  .spin-slow {
+  .spin-slow,
+  .signature-glow {
     animation: none;
   }
 
   .kinetic-arrow-primary,
   .kinetic-arrow-secondary,
-  .accordion-grid {
+  .accordion-grid,
+  .signature-glow {
     transition: none;
   }
 

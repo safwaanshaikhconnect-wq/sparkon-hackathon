@@ -7,7 +7,7 @@ import { Plus } from "lucide-react";
 import { FAQS } from "@/lib/data";
 
 export function FaqSection() {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const [openIndex, setOpenIndex] = useState<number | null>(null);
   const sectionRef = useRef<HTMLElement>(null);
   const cardsRef = useRef<(HTMLDivElement | null)[]>([]);
 
@@ -66,7 +66,7 @@ export function FaqSection() {
         </div>
 
         {/* 2-Column Mosaic Grid with Smooth CSS Grid Accordion (00:14-00:16) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
           {FAQS.map((faq, idx) => {
             const isOpen = openIndex === idx;
             return (

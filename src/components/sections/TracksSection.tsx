@@ -3,17 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronDown, Sparkles } from "lucide-react";
 import { SDG_TRACKS } from "@/lib/data";
 
 export function TracksSection() {
   const [activeId, setActiveId] = useState<string>(SDG_TRACKS[0].id);
+  const [mobileOpenId, setMobileOpenId] = useState<string | null>(null);
   const activeTrack =
     SDG_TRACKS.find((t) => t.id === activeId) ?? SDG_TRACKS[0];
 
   const sectionRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
-  const tabsRef = useRef<(HTMLButtonElement | null)[]>([]);
+  const itemsRef = useRef<(HTMLDivElement | null)[]>([]);
   const panelRef = useRef<HTMLDivElement>(null);
   const panelInnerRef = useRef<HTMLDivElement>(null);
   const ideasListRef = useRef<HTMLUListElement>(null);
@@ -28,7 +29,7 @@ export function TracksSection() {
     gsap.registerPlugin(ScrollTrigger);
 
     const ctx = gsap.context(() => {
-      const validTabs = tabsRef.current.filter(Boolean);
+      const validItems = itemsRef.current.filter(Boolean);
 
       const tl = gsap.timeline({
         scrollTrigger: {
@@ -46,9 +47,9 @@ export function TracksSection() {
         );
       }
 
-      if (validTabs.length > 0) {
+      if (validItems.length > 0) {
         tl.fromTo(
-          validTabs,
+          validItems,
           { x: -18, opacity: 0 },
           {
             x: 0,
@@ -84,7 +85,7 @@ export function TracksSection() {
     return () => ctx.revert();
   }, []);
 
-  // Animate detail panel & MVP ideas on track selection change
+  // Animate desktop detail panel & MVP ideas on track selection change
   useEffect(() => {
     if (!hasMountedRef.current) {
       hasMountedRef.current = true;
@@ -122,6 +123,11 @@ export function TracksSection() {
     return () => ctx.revert();
   }, [activeId]);
 
+  const handleTrackClick = (trackId: string) => {
+    setActiveId(trackId);
+    setMobileOpenId((prev) => (prev === trackId ? null : trackId));
+  };
+
   return (
     <section
       id="tracks"
@@ -149,82 +155,145 @@ export function TracksSection() {
           </p>
         </div>
 
-        {/* Asymmetrical 12-Column Track Explorer */}
+        {/* Asymmetrical 12-Column Track Explorer (Desktop split, Mobile inline accordion) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Left: 5 Selectable Track Rows (5 cols) */}
-          <div
-            className="lg:col-span-5 flex flex-col gap-2.5"
-            role="tablist"
-            aria-label="Select SDG Track"
-          >
+          <div className="lg:col-span-5 flex flex-col gap-2.5">
             {SDG_TRACKS.map((track, idx) => {
-              const isSelected = track.id === activeTrack.id;
+              const isDesktopSelected = track.id === activeTrack.id;
+              const isMobileOpen = mobileOpenId === track.id;
+
               return (
-                <button
+                <div
                   key={track.id}
                   ref={(el) => {
-                    tabsRef.current[idx] = el;
+                    itemsRef.current[idx] = el;
                   }}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => setActiveId(track.id)}
-                  className={`w-full text-left rounded-xl border px-5 py-4 transition-all duration-200 flex items-center justify-between gap-4 cursor-pointer ${
-                    isSelected
+                  className={`rounded-xl border transition-all duration-200 overflow-hidden ${
+                    isMobileOpen
                       ? "bg-[var(--surface-2)] border-[var(--border-lime)] shadow-[0_0_0_1px_rgba(200,255,46,0.18)]"
-                      : "bg-[var(--surface)] border-[var(--border)] hover:border-white/25 hover:bg-[var(--surface-2)]/50"
+                      : "bg-[var(--surface)] border-[var(--border)]"
+                  } ${
+                    isDesktopSelected
+                      ? "lg:bg-[var(--surface-2)] lg:border-[var(--border-lime)] lg:shadow-[0_0_0_1px_rgba(200,255,46,0.18)]"
+                      : "lg:bg-[var(--surface)] lg:border-[var(--border)] lg:hover:border-white/25 lg:hover:bg-[var(--surface-2)]/50"
                   }`}
                 >
-                  <div className="flex items-start gap-3.5 min-w-0">
-                    <span
-                      className={`font-display text-sm font-black mt-0.5 shrink-0 ${
-                        isSelected ? "text-[var(--lime)]" : "text-[var(--muted)]"
-                      }`}
-                    >
-                      {track.number}
-                    </span>
-                    <div className="min-w-0">
-                      <p
-                        className={`font-display text-sm sm:text-base font-bold tracking-tight truncate ${
-                          isSelected ? "text-[var(--fg)]" : "text-[var(--fg)]/80"
+                  <button
+                    type="button"
+                    aria-expanded={isMobileOpen}
+                    onClick={() => handleTrackClick(track.id)}
+                    className="w-full text-left px-5 py-4 flex items-center justify-between gap-4 cursor-pointer"
+                  >
+                    <div className="flex items-start gap-3.5 min-w-0">
+                      <span
+                        className={`font-display text-sm font-black mt-0.5 shrink-0 ${
+                          isMobileOpen ? "text-[var(--lime)]" : "text-[var(--muted)]"
+                        } ${
+                          isDesktopSelected
+                            ? "lg:text-[var(--lime)]"
+                            : "lg:text-[var(--muted)]"
                         }`}
                       >
-                        {track.title}
-                      </p>
-                      <div className="flex flex-wrap gap-1.5 mt-2">
-                        {track.sdgBadges.map((badge) => (
-                          <span
-                            key={badge}
-                            className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
-                              isSelected
-                                ? "border-[var(--border-lime)] bg-[var(--lime)]/10 text-[var(--lime)]"
-                                : "border-[var(--border)] bg-[var(--bg)]/60 text-[var(--muted)]"
-                            }`}
-                          >
-                            {badge}
-                          </span>
-                        ))}
+                        {track.number}
+                      </span>
+                      <div className="min-w-0">
+                        <p
+                          className={`font-display text-sm sm:text-base font-bold tracking-tight leading-snug lg:truncate ${
+                            isMobileOpen ? "text-[var(--fg)]" : "text-[var(--fg)]/85"
+                          } ${
+                            isDesktopSelected
+                              ? "lg:text-[var(--fg)]"
+                              : "lg:text-[var(--fg)]/80"
+                          }`}
+                        >
+                          {track.title}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5 mt-2">
+                          {track.sdgBadges.map((badge) => (
+                            <span
+                              key={badge}
+                              className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                                isMobileOpen
+                                  ? "border-[var(--border-lime)] bg-[var(--lime)]/10 text-[var(--lime)]"
+                                  : "border-[var(--border)] bg-[var(--bg)]/60 text-[var(--muted)]"
+                              } ${
+                                isDesktopSelected
+                                  ? "lg:border-[var(--border-lime)] lg:bg-[var(--lime)]/10 lg:text-[var(--lime)]"
+                                  : "lg:border-[var(--border)] lg:bg-[var(--bg)]/60 lg:text-[var(--muted)]"
+                              }`}
+                            >
+                              {badge}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Mobile chevron rotates down/up; Desktop arrow slides right */}
+                    <ChevronDown
+                      size={18}
+                      className={`lg:hidden shrink-0 transition-transform duration-300 ${
+                        isMobileOpen
+                          ? "rotate-180 text-[var(--lime)]"
+                          : "rotate-0 text-[var(--muted)]"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <ArrowRight
+                      size={16}
+                      className={`hidden lg:block shrink-0 transition-transform ${
+                        isDesktopSelected
+                          ? "text-[var(--lime)] translate-x-0.5"
+                          : "text-[var(--muted)]"
+                      }`}
+                      aria-hidden="true"
+                    />
+                  </button>
+
+                  {/* Mobile Inline Expandable Content Directly Under Track Box */}
+                  <div
+                    className={`lg:hidden accordion-grid ${
+                      isMobileOpen
+                        ? "grid-rows-[1fr] opacity-100"
+                        : "grid-rows-[0fr] opacity-0"
+                    }`}
+                  >
+                    <div className="overflow-hidden">
+                      <div className="px-5 pb-5 pt-4 border-t border-[var(--border)] bg-[var(--surface)]/80">
+                        <p className="text-sm text-[var(--fg)]/85 leading-relaxed mb-5">
+                          {track.summary}
+                        </p>
+
+                        <div className="pt-4 border-t border-[var(--border)]">
+                          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--lime)] mb-3">
+                            <Sparkles size={13} />
+                            <span>8-Hour Rapid MVP Starter Ideas</span>
+                          </div>
+                          <ul className="space-y-2.5">
+                            {track.mvpIdeas.map((idea) => (
+                              <li
+                                key={idea}
+                                className="flex items-start gap-2.5 text-xs text-[var(--muted)] leading-relaxed"
+                              >
+                                <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[var(--lime)] shrink-0" />
+                                <span>{idea}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
                       </div>
                     </div>
                   </div>
-                  <ArrowRight
-                    size={16}
-                    className={`shrink-0 transition-transform ${
-                      isSelected
-                        ? "text-[var(--lime)] translate-x-0.5"
-                        : "text-[var(--muted)]"
-                    }`}
-                  />
-                </button>
+                </div>
               );
             })}
           </div>
 
-          {/* Right: Active Track Detail Panel (7 cols) */}
+          {/* Right: Desktop Active Track Detail Panel (7 cols) */}
           <div
             ref={panelRef}
-            role="tabpanel"
-            className="lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-10 relative overflow-hidden"
+            className="hidden lg:block lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-10 relative overflow-hidden"
           >
             <div ref={panelInnerRef}>
               {/* Giant watermark number */}

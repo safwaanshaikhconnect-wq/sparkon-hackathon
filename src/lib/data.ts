@@ -48,12 +48,12 @@ export const EVENT = {
   duration: "8 Hours",
   format: "8-Hour Rapid Hackathon",
   theme: "Sustainable Development Goals (UN SDGs)",
-  dateLabel: "TBA",
-  dateSublabel: "Date Revealing Soon",
+  dateLabel: "14 Dec 2026",
+  dateSublabel: "14 December 2026 • 10:00 AM IST",
   venueLabel: "KAHE",
   venueSublabel: "Coimbatore",
-  // Set an ISO timestamp like "2027-02-14T09:00:00+05:30" when the date is confirmed to activate the live countdown.
-  targetDateIso: null as string | null,
+  // Kickoff: 14 December 2026, 10:00 AM IST (+05:30)
+  targetDateIso: "2026-12-14T10:00:00+05:30" as string | null,
   // Set your registration link (Devfolio, Unstop, Google Form, Luma, etc.) when ready.
   registrationUrl: null as string | null,
 };
