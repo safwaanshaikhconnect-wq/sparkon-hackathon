@@ -136,9 +136,9 @@ export function RegisterCTASection() {
           ref={copyRef}
           className="text-sm sm:text-base text-[var(--muted)] max-w-md mx-auto leading-relaxed mb-12"
         >
-          Every participating team gets official certificates, hands-on
-          rapid-sprint mentorship, and SDG builder perks—stay tuned for swag
-          drops!
+          Every participant receives official certificates, cash prize
+          opportunities, and access to the two-day fest &amp; campus food
+          stalls!
         </p>
       </div>
 
@@ -163,7 +163,8 @@ export function RegisterCTASection() {
           </KineticButton>
 
           <p className="mt-4 text-xs sm:text-sm font-medium text-[var(--fg)]/85 drop-shadow">
-            Spots are limited — get ready for the 8-hour SDG sprint!
+            Dec 21 &amp; 22, 2026 &bull; Common registration for all events &amp;
+            Day 2 Expo
           </p>
         </div>
       </div>

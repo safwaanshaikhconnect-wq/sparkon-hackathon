@@ -109,6 +109,107 @@ function PrizePedestal({ tier }: { tier: PrizeTier }) {
   );
 }
 
+const POOL_TOTAL = 21000;
+
+function formatInr(n: number): string {
+  return n.toLocaleString("en-IN");
+}
+
+function PrizePoolHero() {
+  const heroRef = useRef<HTMLDivElement>(null);
+  const numRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    gsap.registerPlugin(ScrollTrigger);
+    const ctx = gsap.context(() => {
+      const counter = { v: 0 };
+      gsap.fromTo(
+        heroRef.current,
+        { opacity: 0, y: 40, scale: 0.94 },
+        {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          duration: 0.9,
+          ease: "power3.out",
+          scrollTrigger: { trigger: heroRef.current, start: "top 85%" },
+        }
+      );
+      gsap.to(counter, {
+        v: POOL_TOTAL,
+        duration: 1.8,
+        ease: "power2.out",
+        scrollTrigger: { trigger: heroRef.current, start: "top 85%" },
+        onUpdate: () => {
+          if (numRef.current) {
+            numRef.current.textContent = formatInr(Math.round(counter.v));
+          }
+        },
+      });
+    }, heroRef);
+    return () => ctx.revert();
+  }, []);
+
+  return (
+    <div
+      ref={heroRef}
+      className="relative mb-16 sm:mb-20 overflow-hidden rounded-[2rem] border border-[var(--border-lime)] bg-[var(--surface)] px-5 py-12 sm:py-16 text-center shadow-[0_0_80px_rgba(200,255,46,0.14)]"
+    >
+      {/* Glow backdrops */}
+      <div
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[22rem] w-[22rem] sm:h-[34rem] sm:w-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[var(--lime)]/20 blur-[110px] animate-pulse"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.07]"
+        style={{
+          backgroundImage:
+            "repeating-linear-gradient(135deg, var(--lime) 0 2px, transparent 2px 22px)",
+        }}
+        aria-hidden="true"
+      />
+
+      <div className="relative z-10">
+        <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border-lime)] bg-[var(--lime)] px-4 py-1.5 text-[11px] sm:text-xs font-black uppercase tracking-[0.2em] text-[#111111]">
+          <span aria-hidden="true">★</span> Total Prize Pool
+        </span>
+
+        <p
+          className="mt-6 font-display font-black leading-none tracking-tighter text-[var(--lime)] text-[4.2rem] sm:text-[8rem] md:text-[10rem] drop-shadow-[0_0_40px_rgba(200,255,46,0.55)]"
+          aria-label="Rupees 21,000 total prize pool"
+        >
+          <span aria-hidden="true" className="align-top text-[0.5em] mr-1 sm:mr-2">
+            ₹
+          </span>
+          <span ref={numRef} aria-hidden="true" className="tabular-nums">
+            {formatInr(POOL_TOTAL)}
+          </span>
+        </p>
+
+        <p className="mt-4 font-accent text-2xl sm:text-4xl text-[var(--fg)]">
+          up for grabs across SPARKON 2K26
+        </p>
+
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5">
+          {["Cash Prizes", "Winner Certificates", "Participation Certificates"].map(
+            (chip) => (
+              <span
+                key={chip}
+                className="rounded-full border border-[var(--border-lime)] bg-[var(--bg)]/70 px-4 py-1.5 text-xs sm:text-sm font-bold uppercase tracking-wider text-[var(--fg)]"
+              >
+                {chip}
+              </span>
+            )
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function PrizesSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const itemsRef = useRef<(HTMLDivElement | null)[]>([]);
@@ -185,7 +286,7 @@ export function PrizesSection() {
       id="prizes"
       ref={sectionRef}
       className="relative py-20 sm:py-28 px-4 sm:px-8 border-t border-[var(--border)] bg-[var(--bg)] overflow-hidden"
-      aria-label="Sparkon Hackathon Prizes"
+      aria-label="SPARKON 2K26 Prizes"
     >
       <div className="max-w-5xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-14 sm:mb-16">
@@ -199,10 +300,13 @@ export function PrizesSection() {
           </div>
 
           <p className="text-xs sm:text-sm text-[var(--muted)] max-w-sm">
-            Total prize pool and special SDG track recognitions will be revealed
-            soon.
+            Prizes are handed out on Day 2 during prize distribution (tentatively
+            1:30 PM &ndash; 3:00 PM), with certificates for all winners &amp;
+            participants.
           </p>
         </div>
+
+        <PrizePoolHero />
 
         {/* Staggered Zigzag Pedestals */}
         <div className="space-y-10 sm:space-y-12">

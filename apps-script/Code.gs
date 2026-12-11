@@ -1,19 +1,29 @@
 /**
- * Sparkon Hackathon — Google Apps Script Registration Backend
+ * SPARKON 2K26 — Google Apps Script Common Registration Backend
  *
- * Event: Sparkon | 14 December 2026 | KAHE, Coimbatore | Theme: UN Sustainable Development Goals
- * Deadline: 12 December 2026, 23:59:59 IST (Asia/Kolkata)
- * Capacity: 30 teams (configurable via Script Property CAPACITY or DEFAULT_CAPACITY below)
+ * Event: SPARKON 2K26 (Two-Day Inter-College Events & Innovation Expo)
+ * Dates: December 21 & 22, 2026 | Venue: KAHE, Coimbatore
+ * Organisers: Rotaract Club of KAHE x AI Spark Club x Department of AI & DS
+ * Deadline: 19 December 2026, 23:59:59 IST (Asia/Kolkata)
+ * Fee: Rs. 100 per person (computed server-side from team size)
+ *
+ * Rule: The Day-2 Student Innovation Expo counts as an event alongside the 6 Day-1
+ * competitions. Each participant can register for ONLY ONE of the 7 events.
  *
  * Deployment:
  *  - Paste into script.google.com bound to your Google Sheet (or set SPREADSHEET_ID Script Property)
  *  - Set Script Property SHARED_TOKEN (required)
+ *  - Optional Script Property PAYMENT_FOLDER_ID (Google Drive folder ID for screenshots)
  *  - Deploy as Web App: Execute as "Me", Who has access "Anyone"
+ *    (You will be asked once to authorize Google Drive access for saving screenshots.)
  */
 
-var DEFAULT_CAPACITY = 30;
-var DEFAULT_DEADLINE_IST = "2026-12-12T23:59:59+05:30";
+var DEFAULT_CAPACITY = 200;
+var DEFAULT_DEADLINE_IST = "2026-12-19T23:59:59+05:30";
 var DEFAULT_SHEET_NAME = "Registrations";
+var DEFAULT_PAYMENT_FOLDER_NAME = "SPARKON_2K26_Payment_Proofs";
+var FEE_PER_PERSON_INR = 100;
+var MAX_PAYMENT_BASE64_LEN = 2200000;
 var MIN_ELAPSED_MS = 3000;
 var TIMEZONE = "Asia/Kolkata";
 var LOCK_TIMEOUT_MS = 15000;
@@ -21,6 +31,9 @@ var LOCK_TIMEOUT_MS = 15000;
 var HEADERS = [
   "Timestamp (IST)",
   "Registration ID",
+  "Event Category",
+  "Event Name",
+  "Expo Project Title",
   "Team Name",
   "Rotaractor",
   "Rotaract Club",
@@ -40,10 +53,64 @@ var HEADERS = [
   "Member 4 Name",
   "Member 4 Phone",
   "Member 4 Email",
+  "Amount (INR)",
   "Payment Status",
   "Payment Reference",
+  "Payment Proof",
   "Notes",
 ];
+
+var EVENT_RULES = {
+  datathon: {
+    title: "Datathon",
+    category: "Day 1 — Technical",
+    sheetTab: "Datathon",
+    min: 1,
+    max: 4,
+  },
+  "ai-quiz": {
+    title: "AI Quiz (AIQ)",
+    category: "Day 1 — Technical",
+    sheetTab: "AI Quiz",
+    min: 1,
+    max: 2,
+  },
+  hackathon: {
+    title: "Hackathon",
+    category: "Day 1 — Technical",
+    sheetTab: "Hackathon",
+    min: 1,
+    max: 4,
+  },
+  esports: {
+    title: "E-Sports",
+    category: "Day 1 — Non-Technical",
+    sheetTab: "E-Sports",
+    min: 2,
+    max: 2,
+  },
+  "reel-making": {
+    title: "Video Creation — Reel-Making",
+    category: "Day 1 — Non-Technical",
+    sheetTab: "Reel-Making",
+    min: 1,
+    max: 1,
+  },
+  debate: {
+    title: "Debate Competition",
+    category: "Day 1 — Non-Technical",
+    sheetTab: "Debate",
+    min: 1,
+    max: 1,
+  },
+  expo: {
+    title: "Student Innovation & Development Expo",
+    category: "Day 2 — Expo",
+    sheetTab: "Student Expo",
+    min: 1,
+    max: 4,
+  },
+};
 
 var VALID_YEARS = ["1st", "2nd", "3rd", "4th", "Other"];
 
@@ -75,6 +142,12 @@ function getConfig_() {
       ? String(rawSpreadsheetId).trim()
       : "";
 
+  var rawFolderId = props.getProperty("PAYMENT_FOLDER_ID");
+  var paymentFolderId =
+    rawFolderId && String(rawFolderId).trim()
+      ? String(rawFolderId).trim()
+      : "";
+
   var rawToken = props.getProperty("SHARED_TOKEN");
   var sharedToken =
     rawToken && String(rawToken).trim() ? String(rawToken).trim() : "";
@@ -92,12 +165,13 @@ function getConfig_() {
     deadlineIst: deadlineIst,
     sheetName: sheetName,
     spreadsheetId: spreadsheetId,
+    paymentFolderId: paymentFolderId,
     sharedToken: sharedToken,
     registrationOpen: registrationOpen,
   };
 }
 
-function getSheet_(cfg) {
+function getSpreadsheet_(cfg) {
   var ss = cfg.spreadsheetId
     ? SpreadsheetApp.openById(cfg.spreadsheetId)
     : SpreadsheetApp.getActiveSpreadsheet();
@@ -107,19 +181,28 @@ function getSheet_(cfg) {
       "No spreadsheet found. Bind this script to a Google Sheet or set SPREADSHEET_ID."
     );
   }
+  return ss;
+}
 
-  var sheet = ss.getSheetByName(cfg.sheetName);
+function getOrInitTab_(ss, tabName) {
+  var sheet = ss.getSheetByName(tabName);
   if (!sheet) {
-    sheet = ss.insertSheet(cfg.sheetName);
+    sheet = ss.insertSheet(tabName);
   }
 
-  if (sheet.getLastRow() === 0) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow === 0) {
     sheet.appendRow(HEADERS);
     sheet.setFrozenRows(1);
   } else {
     var firstRow = sheet.getRange(1, 1, 1, HEADERS.length).getValues()[0];
-    var hasHeader = String(firstRow[0] || "").trim() !== "";
-    if (!hasHeader) {
+    var col3Header = String(firstRow[2] || "").trim();
+    var col28Header = String(firstRow[27] || "").trim();
+    if (
+      String(firstRow[0] || "").trim() === "" ||
+      (lastRow === 1 &&
+        (col3Header !== "Event Category" || col28Header !== "Payment Proof"))
+    ) {
       sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
       sheet.setFrozenRows(1);
     }
@@ -128,9 +211,20 @@ function getSheet_(cfg) {
   return sheet;
 }
 
+function getSheet_(cfg) {
+  var ss = getSpreadsheet_(cfg);
+  return getOrInitTab_(ss, cfg.sheetName);
+}
+
+function appendRowAsText_(sheet, rowValues) {
+  var nextRowIndex = sheet.getLastRow() + 1;
+  var rowRange = sheet.getRange(nextRowIndex, 1, 1, HEADERS.length);
+  rowRange.setNumberFormat("@");
+  rowRange.setValues([rowValues]);
+}
+
 /**
  * Computes current time explicitly in Asia/Kolkata (IST) and compares against deadlineIso.
- * Does not rely on the Apps Script project's default timezone.
  */
 function isPastDeadline_(now, deadlineIso) {
   var nowIstStr = Utilities.formatDate(
@@ -152,8 +246,8 @@ function countRegistered_(rows) {
   var count = 0;
   for (var i = 0; i < rows.length; i++) {
     var regId = String(rows[i][1] || "").trim();
-    var teamName = String(rows[i][2] || "").trim();
-    if (regId !== "" || teamName !== "") {
+    var leaderEmail = String(rows[i][14] || "").trim();
+    if (regId !== "" || leaderEmail !== "") {
       count++;
     }
   }
@@ -210,15 +304,85 @@ function validatePayload_(payload) {
     };
   }
 
-  var teamName = String(payload.teamName || "").trim();
-  if (!teamName) {
-    fieldErrors.teamName = "Team name is required.";
-  } else if (teamName.length < 3 || teamName.length > 40) {
-    fieldErrors.teamName = "Team name must be between 3 and 40 characters.";
+  var eventId = String(payload.eventId || "").trim().toLowerCase();
+  var eventRule = Object.prototype.hasOwnProperty.call(EVENT_RULES, eventId)
+    ? EVENT_RULES[eventId]
+    : null;
+
+  if (!eventRule) {
+    fieldErrors.eventId =
+      "Please select one valid event (either a Day 1 competition or the Day 2 Expo).";
   }
 
-  var rotRaw = String(payload.rotaractor || "").trim();
-  var rotNorm = rotRaw.toLowerCase();
+  var isExpo = eventId === "expo";
+  var expoProjectTitle = "";
+  if (isExpo) {
+    expoProjectTitle = String(payload.expoProjectTitle || "").trim();
+    if (!expoProjectTitle) {
+      fieldErrors.expoProjectTitle =
+        "Expo project / working model title is required.";
+    } else if (expoProjectTitle.length < 3 || expoProjectTitle.length > 100) {
+      fieldErrors.expoProjectTitle =
+        "Project title must be between 3 and 100 characters.";
+    }
+  }
+
+  var minAllowed = eventRule ? eventRule.min : 1;
+  var maxAllowed = eventRule ? eventRule.max : 4;
+
+  var teamSize = Number(payload.teamSize);
+  if (
+    !isFinite(teamSize) ||
+    Math.floor(teamSize) !== teamSize ||
+    teamSize < minAllowed ||
+    teamSize > maxAllowed
+  ) {
+    fieldErrors.teamSize =
+      minAllowed === maxAllowed
+        ? "This event requires " +
+          minAllowed +
+          (minAllowed === 1 ? " participant (Solo)." : " members.")
+        : "This event allows " +
+          minAllowed +
+          " to " +
+          maxAllowed +
+          " participants.";
+  }
+
+  var leaderIn =
+    payload.leader && typeof payload.leader === "object" ? payload.leader : {};
+  var leaderName = String(leaderIn.fullName || "").trim();
+  var leaderPhone = normalizeIndianPhone_(leaderIn.phone);
+  var leaderEmail = normalizeEmail_(leaderIn.email);
+
+  if (!leaderName || leaderName.length < 2 || leaderName.length > 80) {
+    fieldErrors["leader.fullName"] = "Full name is required (2-80 chars).";
+  }
+  if (!leaderPhone) {
+    fieldErrors["leader.phone"] =
+      "Contact number must be a valid 10-digit Indian mobile number.";
+  }
+  if (!isValidEmail_(leaderEmail)) {
+    fieldErrors["leader.email"] = "Email address is invalid.";
+  }
+
+  var teamName = String(payload.teamName || "").trim();
+  if (isFinite(teamSize) && teamSize >= 2) {
+    if (!teamName) {
+      fieldErrors.teamName = "Team name is required for teams of 2 or more.";
+    } else if (teamName.length < 3 || teamName.length > 40) {
+      fieldErrors.teamName = "Team name must be between 3 and 40 characters.";
+    }
+  } else {
+    if (teamName.length > 0 && (teamName.length < 3 || teamName.length > 40)) {
+      fieldErrors.teamName = "Team / alias name must be 3 to 40 characters.";
+    }
+    if (!teamName && leaderName) {
+      teamName = "Solo — " + leaderName;
+    }
+  }
+
+  var rotNorm = String(payload.rotaractor || "").trim().toLowerCase();
   var isRotaractor = null;
   if (rotNorm === "yes") {
     isRotaractor = "Yes";
@@ -254,33 +418,15 @@ function validatePayload_(payload) {
     fieldErrors.yearOfStudy = "Please select a valid Year of Study.";
   }
 
-  var teamSize = Number(payload.teamSize);
-  if (!isFinite(teamSize) || Math.floor(teamSize) !== teamSize || teamSize < 2 || teamSize > 4) {
-    fieldErrors.teamSize = "Team size must be 2, 3, or 4.";
-  }
-
-  var leaderIn = payload.leader && typeof payload.leader === "object" ? payload.leader : {};
-  var leaderName = String(leaderIn.fullName || "").trim();
-  var leaderPhone = normalizeIndianPhone_(leaderIn.phone);
-  var leaderEmail = normalizeEmail_(leaderIn.email);
-
-  if (!leaderName || leaderName.length < 2 || leaderName.length > 80) {
-    fieldErrors["leader.fullName"] = "Team leader full name is required (2-80 chars).";
-  }
-  if (!leaderPhone) {
-    fieldErrors["leader.phone"] =
-      "Leader contact number must be a valid 10-digit Indian mobile number.";
-  }
-  if (!isValidEmail_(leaderEmail)) {
-    fieldErrors["leader.email"] = "Leader email address is invalid.";
-  }
-
   var membersIn = Array.isArray(payload.members) ? payload.members : [];
-  if (isFinite(teamSize) && teamSize >= 2 && teamSize <= 4) {
-    if (membersIn.length !== teamSize - 1) {
-      fieldErrors.teamSize =
-        "Team member count does not match the selected team size.";
-    }
+  if (
+    isFinite(teamSize) &&
+    teamSize >= minAllowed &&
+    teamSize <= maxAllowed &&
+    membersIn.length !== teamSize - 1
+  ) {
+    fieldErrors.teamSize =
+      "Team member count does not match the selected number of participants.";
   }
 
   var normalizedMembers = [];
@@ -296,7 +442,9 @@ function validatePayload_(payload) {
     }
     if (!mPhone) {
       fieldErrors["members." + i + ".phone"] =
-        "Member " + (i + 2) + " phone must be a valid 10-digit Indian mobile number.";
+        "Member " +
+        (i + 2) +
+        " phone must be a valid 10-digit Indian mobile number.";
     }
     if (!isValidEmail_(mEmail)) {
       fieldErrors["members." + i + ".email"] =
@@ -323,7 +471,10 @@ function validatePayload_(payload) {
     }
   }
   for (var emailKey in emailMap) {
-    if (Object.prototype.hasOwnProperty.call(emailMap, emailKey) && emailMap[emailKey].length > 1) {
+    if (
+      Object.prototype.hasOwnProperty.call(emailMap, emailKey) &&
+      emailMap[emailKey].length > 1
+    ) {
       var dupEmailFields = emailMap[emailKey];
       for (var k = 0; k < dupEmailFields.length; k++) {
         fieldErrors[dupEmailFields[k]] =
@@ -344,7 +495,10 @@ function validatePayload_(payload) {
     }
   }
   for (var phoneKey in phoneMap) {
-    if (Object.prototype.hasOwnProperty.call(phoneMap, phoneKey) && phoneMap[phoneKey].length > 1) {
+    if (
+      Object.prototype.hasOwnProperty.call(phoneMap, phoneKey) &&
+      phoneMap[phoneKey].length > 1
+    ) {
       var dupPhoneFields = phoneMap[phoneKey];
       for (var q = 0; q < dupPhoneFields.length; q++) {
         fieldErrors[dupPhoneFields[q]] =
@@ -353,9 +507,42 @@ function validatePayload_(payload) {
     }
   }
 
+  // Payment fields: Transaction ID + JPG/PNG screenshot
+  var transactionId = String(payload.transactionId || "")
+    .trim()
+    .replace(/\s+/g, "");
+  if (!transactionId) {
+    fieldErrors.transactionId = "Transaction ID / UTR number is required.";
+  } else if (!/^[A-Za-z0-9\-_/]{6,64}$/.test(transactionId)) {
+    fieldErrors.transactionId =
+      "Enter a valid Transaction ID (6-64 letters, numbers, -, _, or /).";
+  }
+
+  var proofIn =
+    payload.paymentProof && typeof payload.paymentProof === "object"
+      ? payload.paymentProof
+      : null;
+  var proofMime = proofIn ? String(proofIn.mimeType || "").trim().toLowerCase() : "";
+  var proofBase64 = proofIn
+    ? String(proofIn.base64 || "").replace(/\s+/g, "")
+    : "";
+  var proofFileName = proofIn ? String(proofIn.fileName || "").trim() : "";
+
+  if (!proofBase64) {
+    fieldErrors.paymentProof =
+      "Please upload your payment screenshot (JPG or PNG).";
+  } else if (proofMime !== "image/jpeg" && proofMime !== "image/png") {
+    fieldErrors.paymentProof = "Only JPG or PNG screenshots are allowed.";
+  } else if (proofBase64.length > MAX_PAYMENT_BASE64_LEN) {
+    fieldErrors.paymentProof =
+      "Payment screenshot is too large. Please upload a smaller JPG or PNG.";
+  } else if (!/^[A-Za-z0-9+/]+={0,2}$/.test(proofBase64)) {
+    fieldErrors.paymentProof = "Invalid payment screenshot encoding.";
+  }
+
   if (payload.consent !== true) {
     fieldErrors.consent =
-      "You must confirm team member consent and information accuracy.";
+      "You must confirm participant agreement and information accuracy.";
   }
 
   var keys = Object.keys(fieldErrors);
@@ -368,9 +555,16 @@ function validatePayload_(payload) {
     };
   }
 
+  var amountInr = teamSize * FEE_PER_PERSON_INR;
+
   return {
     valid: true,
     normalized: {
+      eventId: eventId,
+      eventName: eventRule.title,
+      eventCategory: eventRule.category,
+      eventSheetTab: eventRule.sheetTab,
+      expoProjectTitle: expoProjectTitle,
       teamName: teamName,
       rotaractor: isRotaractor,
       rotaractClubName: rotaractClubName,
@@ -378,6 +572,13 @@ function validatePayload_(payload) {
       department: department,
       yearOfStudy: yearOfStudy,
       teamSize: teamSize,
+      amountInr: amountInr,
+      transactionId: transactionId,
+      paymentProof: {
+        fileName: proofFileName || "payment_proof",
+        mimeType: proofMime,
+        base64: proofBase64,
+      },
       leader: {
         fullName: leaderName,
         phone: leaderPhone,
@@ -387,6 +588,48 @@ function validatePayload_(payload) {
       submissionKey: String(payload.submissionKey || "").trim().slice(0, 80),
     },
   };
+}
+
+function authorizeDrive() {
+  var cfg = getConfig_();
+  var folder = getOrCreatePaymentFolder_(cfg);
+  Logger.log("Drive access OK! Folder: " + folder.getName() + " (" + folder.getUrl() + ")");
+}
+
+function getOrCreatePaymentFolder_(cfg) {
+  if (cfg.paymentFolderId) {
+    return DriveApp.getFolderById(cfg.paymentFolderId);
+  }
+  var iter = DriveApp.getFoldersByName(DEFAULT_PAYMENT_FOLDER_NAME);
+  if (iter.hasNext()) {
+    return iter.next();
+  }
+  return DriveApp.createFolder(DEFAULT_PAYMENT_FOLDER_NAME);
+}
+
+function savePaymentProofToDrive_(cfg, regId, team) {
+  var folder = getOrCreatePaymentFolder_(cfg);
+  var bytes = Utilities.base64Decode(team.paymentProof.base64);
+  var ext = team.paymentProof.mimeType === "image/png" ? ".png" : ".jpg";
+  var teamSlug = String(team.teamName || "team")
+    .replace(/[^A-Za-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 28);
+  var txnSlug = String(team.transactionId || "txn")
+    .replace(/[^A-Za-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 28);
+  var fileName =
+    regId +
+    "_" +
+    (teamSlug || "participant") +
+    "_" +
+    (txnSlug || "proof") +
+    ext;
+
+  var blob = Utilities.newBlob(bytes, team.paymentProof.mimeType, fileName);
+  var file = folder.createFile(blob);
+  return file.getUrl();
 }
 
 function generateNextRegistrationId_(rows) {
@@ -411,44 +654,48 @@ function generateNextRegistrationId_(rows) {
 
 function sendLeaderConfirmationEmail_(regId, team) {
   try {
-    var subject = "Sparkon Hackathon — Registration Confirmed (" + regId + ")";
-    var body = [
+    var subject = "SPARKON 2K26 — Registration Received (" + regId + ")";
+    var lines = [
       "Hello " + team.leader.fullName + ",",
       "",
-      "Your team's registration for Sparkon Hackathon has been received!",
+      "Your registration for SPARKON 2K26 has been received!",
       "",
       "Registration ID: " + regId,
-      "Team Name: " + team.teamName,
-      "Team Size: " + team.teamSize + " members",
-      "Event Date: 14 December 2026",
+      "Event: " + team.eventName + " (" + team.eventCategory + ")",
+    ];
+    if (team.eventId === "expo" && team.expoProjectTitle) {
+      lines.push("Expo Project Title: " + team.expoProjectTitle);
+    }
+    lines.push(
+      "Entry / Team Name: " + team.teamName,
+      "Participants: " + team.teamSize,
+      "Amount: Rs. " + team.amountInr + " (Rs. " + FEE_PER_PERSON_INR + " per person)",
+      "Transaction ID: " + team.transactionId,
+      "Dates: December 21 & 22, 2026",
       "Venue: Karpagam Academy of Higher Education (KAHE), Coimbatore",
-      "Theme: UN Sustainable Development Goals (problem statements released on the day)",
       "",
-      "Payment details will be shared with the team leader soon.",
+      "Your payment proof has been received and is pending verification.",
       "",
       "Best regards,",
-      "Sparkon Hackathon Team",
-      "Rotaract Club of KAHE x AI Spark",
-    ].join("\n");
+      "SPARKON 2K26 Team",
+      "Rotaract Club of KAHE x AI Spark Club x Department of AI & DS"
+    );
 
     MailApp.sendEmail({
       to: team.leader.email,
       subject: subject,
-      body: body,
+      body: lines.join("\n"),
     });
   } catch (err) {
-    // Email failures (including daily MailApp quota limits) must never fail registration.
     Logger.log("MailApp send error: " + err);
   }
 }
 
-/**
- * Public status endpoint — exposes counts and open/closed status ONLY (no personal data).
- */
 function doGet() {
   try {
     var cfg = getConfig_();
-    var sheet = getSheet_(cfg);
+    var ss = getSpreadsheet_(cfg);
+    var sheet = getOrInitTab_(ss, cfg.sheetName);
     var rows = getDataRows_(sheet);
     var registered = countRegistered_(rows);
     var spotsLeft = Math.max(0, cfg.capacity - registered);
@@ -481,10 +728,6 @@ function doGet() {
   }
 }
 
-/**
- * Registration submission endpoint — validates, locks, checks idempotency/deadline/capacity/duplicates,
- * appends row, and triggers best-effort leader confirmation email.
- */
 function doPost(e) {
   var cfg;
   try {
@@ -499,7 +742,8 @@ function doPost(e) {
 
   var payload;
   try {
-    var rawContents = e && e.postData && e.postData.contents ? e.postData.contents : "";
+    var rawContents =
+      e && e.postData && e.postData.contents ? e.postData.contents : "";
     payload = JSON.parse(rawContents);
   } catch (err) {
     return jsonResponse_({
@@ -509,7 +753,6 @@ function doPost(e) {
     });
   }
 
-  // Shared token verification (fail closed if Script Property is not configured)
   var providedToken = String((payload && payload.token) || "").trim();
   if (!cfg.sharedToken || providedToken !== cfg.sharedToken) {
     return jsonResponse_({
@@ -519,7 +762,6 @@ function doPost(e) {
     });
   }
 
-  // Honeypot trap — silently drop without writing or emailing
   if (payload && String(payload.honeypot || "").trim() !== "") {
     return jsonResponse_({
       ok: true,
@@ -528,17 +770,16 @@ function doPost(e) {
     });
   }
 
-  // Minimum page-dwell check (~3 seconds)
   var elapsedMs = Number(payload && payload.elapsedMs);
   if (!isFinite(elapsedMs) || elapsedMs < MIN_ELAPSED_MS) {
     return jsonResponse_({
       ok: false,
       code: "TOO_FAST",
-      message: "Please take a moment to review your details before submitting.",
+      message:
+        "Please take a moment to review your details before submitting.",
     });
   }
 
-  // Full server-side validation before taking the script lock
   var validation = validatePayload_(payload);
   if (!validation.valid) {
     return jsonResponse_({
@@ -559,7 +800,8 @@ function doPost(e) {
     return jsonResponse_({
       ok: false,
       code: "BUSY",
-      message: "Server is busy processing other registrations. Please retry in a few seconds.",
+      message:
+        "Server is busy processing other registrations. Please retry in a few seconds.",
     });
   }
 
@@ -568,19 +810,19 @@ function doPost(e) {
 
   try {
     var now = new Date();
-    var sheet = getSheet_(cfg);
+    var ss = getSpreadsheet_(cfg);
+    var sheet = getOrInitTab_(ss, cfg.sheetName);
     var rows = getDataRows_(sheet);
     var registered = countRegistered_(rows);
 
-    // 1. Idempotent retry check FIRST so network retries of an already-saved
-    // submission always succeed cleanly instead of failing as a duplicate or FULL.
+    // 1. Idempotent retry check
     if (team.submissionKey) {
       var idempotencyMarker = "idempotency:" + team.submissionKey;
       for (var i = 0; i < rows.length; i++) {
-        var rowNotes = String(rows[i][23] || "");
+        var rowNotes = String(rows[i][28] || "");
         if (rowNotes.indexOf(idempotencyMarker) !== -1) {
           var existingId = String(rows[i][1] || "").trim();
-          var existingTeam = String(rows[i][2] || "").trim();
+          var existingTeam = String(rows[i][5] || "").trim();
           return jsonResponse_({
             ok: true,
             deduped: true,
@@ -614,7 +856,7 @@ function doPost(e) {
         registered: registered,
         capacity: cfg.capacity,
         spotsLeft: Math.max(0, cfg.capacity - registered),
-        message: "Registrations closed on 12 December 2026 at 11:59 PM IST.",
+        message: "Registrations closed on 19 December 2026 at 11:59 PM IST.",
       });
     }
 
@@ -626,40 +868,100 @@ function doPost(e) {
         registered: registered,
         capacity: cfg.capacity,
         spotsLeft: 0,
-        message: "Registrations are full (" + cfg.capacity + " / " + cfg.capacity + " teams).",
+        message: "Registrations are full.",
       });
     }
 
-    // 4. Duplicate team name & leader email checks (case-insensitive, trimmed)
+    // 4. Duplicate email, team name, project title, and Transaction ID checks
     var targetTeamLower = team.teamName.toLowerCase();
     var targetLeaderEmail = team.leader.email;
+    var targetEventLower = team.eventName.toLowerCase();
+    var targetProjLower = team.expoProjectTitle.toLowerCase();
+    var targetTxnLower = team.transactionId.toLowerCase();
 
     for (var r = 0; r < rows.length; r++) {
-      var existingTeamLower = String(rows[r][2] || "").trim().toLowerCase();
-      if (existingTeamLower && existingTeamLower === targetTeamLower) {
-        return jsonResponse_({
-          ok: false,
-          code: "DUPLICATE_TEAM",
-          field: "teamName",
-          message:
-            'Team name "' + team.teamName + '" is already registered. Please choose another.',
-        });
-      }
+      var rowEventLower = String(rows[r][3] || "").trim().toLowerCase();
+      var rowProjLower = String(rows[r][4] || "").trim().toLowerCase();
+      var rowTeamLower = String(rows[r][5] || "").trim().toLowerCase();
+      var rowEmailLower = String(rows[r][14] || "").trim().toLowerCase();
+      var rowTxnLower = String(rows[r][26] || "")
+        .replace(/^'/, "")
+        .trim()
+        .toLowerCase();
 
-      var existingEmailLower = String(rows[r][11] || "").trim().toLowerCase();
-      if (existingEmailLower && existingEmailLower === targetLeaderEmail) {
+      if (rowEmailLower && rowEmailLower === targetLeaderEmail) {
         return jsonResponse_({
           ok: false,
           code: "DUPLICATE_EMAIL",
           field: "leader.email",
           message:
-            "This team leader email is already registered for Sparkon.",
+            "This email is already registered for SPARKON 2K26. Each participant can join only 1 event (either a Day-1 competition or the Day-2 Expo).",
+        });
+      }
+
+      if (rowTxnLower && rowTxnLower === targetTxnLower) {
+        return jsonResponse_({
+          ok: false,
+          code: "DUPLICATE_TRANSACTION",
+          field: "transactionId",
+          message:
+            "This Transaction ID has already been used for another registration.",
+        });
+      }
+
+      if (
+        team.teamSize >= 2 &&
+        rowEventLower === targetEventLower &&
+        rowTeamLower &&
+        rowTeamLower === targetTeamLower
+      ) {
+        return jsonResponse_({
+          ok: false,
+          code: "DUPLICATE_TEAM",
+          field: "teamName",
+          message:
+            'Team name "' +
+            team.teamName +
+            '" is already registered for ' +
+            team.eventName +
+            ".",
+        });
+      }
+
+      if (
+        team.eventId === "expo" &&
+        targetProjLower &&
+        rowProjLower &&
+        rowProjLower === targetProjLower
+      ) {
+        return jsonResponse_({
+          ok: false,
+          code: "DUPLICATE_PROJECT",
+          field: "expoProjectTitle",
+          message:
+            'Project "' +
+            team.expoProjectTitle +
+            '" is already registered for the Day 2 Expo.',
         });
       }
     }
 
-    // 5. Generate sequential registration ID inside the lock
+    // 5. Generate sequential ID & save payment screenshot to Drive inside lock
     regId = generateNextRegistrationId_(rows);
+
+    var proofUrl = "";
+    try {
+      proofUrl = savePaymentProofToDrive_(cfg, regId, team);
+    } catch (uploadErr) {
+      Logger.log("Drive upload error: " + uploadErr);
+      var errDetail = uploadErr && uploadErr.message ? uploadErr.message : String(uploadErr);
+      return jsonResponse_({
+        ok: false,
+        code: "UPLOAD_ERROR",
+        message: "Could not save payment screenshot (" + errDetail + "). Please retry.",
+      });
+    }
+
     var timestampIst = Utilities.formatDate(
       now,
       TIMEZONE,
@@ -673,6 +975,9 @@ function doPost(e) {
     var rowValues = [
       timestampIst,
       regId,
+      team.eventCategory,
+      team.eventName,
+      sanitizeCell_(team.expoProjectTitle),
       sanitizeCell_(team.teamName),
       team.rotaractor,
       sanitizeCell_(team.rotaractClubName),
@@ -692,15 +997,21 @@ function doPost(e) {
       sanitizeCell_(m4.fullName),
       m4.phone,
       m4.email,
-      "Pending",
-      "",
+      team.amountInr,
+      "Pending Verification",
+      sanitizeCell_(team.transactionId),
+      proofUrl,
       team.submissionKey ? "idempotency:" + team.submissionKey : "",
     ];
 
-    var nextRowIndex = sheet.getLastRow() + 1;
-    var rowRange = sheet.getRange(nextRowIndex, 1, 1, HEADERS.length);
-    rowRange.setNumberFormat("@");
-    rowRange.setValues([rowValues]);
+    appendRowAsText_(sheet, rowValues);
+
+    // Also mirror the entry into its dedicated event-wise tab in the same spreadsheet
+    if (team.eventSheetTab && team.eventSheetTab !== cfg.sheetName) {
+      var eventSheet = getOrInitTab_(ss, team.eventSheetTab);
+      appendRowAsText_(eventSheet, rowValues);
+    }
+
     SpreadsheetApp.flush();
 
     newRegisteredCount = registered + 1;
@@ -708,7 +1019,6 @@ function doPost(e) {
     lock.releaseLock();
   }
 
-  // Send plain-text confirmation email outside lock; failures never fail registration
   sendLeaderConfirmationEmail_(regId, team);
 
   return jsonResponse_({
@@ -718,6 +1028,6 @@ function doPost(e) {
     registered: newRegisteredCount,
     capacity: cfg.capacity,
     spotsLeft: Math.max(0, cfg.capacity - newRegisteredCount),
-    message: "Team registered successfully!",
+    message: "Registration received!",
   });
 }

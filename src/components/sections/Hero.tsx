@@ -91,7 +91,6 @@ export function Hero() {
         0.18
       );
 
-      // Inline expanding lime spark icon badge beside "Build for the SDGs." (00:01-00:02)
       if (badgePopRef.current) {
         tl.fromTo(
           badgePopRef.current,
@@ -142,7 +141,6 @@ export function Hero() {
         );
       }
 
-      // Subtle scroll-scrubbed parallax drift (00:04-00:05)
       if (cubeWrapRef.current) {
         gsap.to(cubeWrapRef.current, {
           yPercent: -12,
@@ -178,7 +176,7 @@ export function Hero() {
       id="hero"
       ref={containerRef}
       className="relative w-full min-h-screen flex flex-col justify-between overflow-hidden bg-[var(--bg)] pt-28 pb-10 sm:pb-12 px-4 sm:px-8"
-      aria-label="Sparkon Hackathon Hero"
+      aria-label="SPARKON 2K26 Hero"
     >
       {/* Perspective wireframe grid + zenith lime haze */}
       <div
@@ -189,15 +187,16 @@ export function Hero() {
         <div ref={floorGridRef} className="w-full h-full hero-floor-grid" />
       </div>
 
-      {/* Top Co-host Identifier */}
+      {/* Top Organisers Identifier — Rotaract KAHE showcased prominently on top */}
       <div className="relative z-10 max-w-7xl w-full mx-auto flex justify-center">
         <div
           ref={metaRef}
-          className="inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--surface)]/80 px-4 py-1.5 text-[11px] sm:text-xs uppercase tracking-[0.18em] text-[var(--muted)]"
+          className="inline-flex items-center gap-2 rounded-full border border-[var(--border-lime)] bg-[var(--surface)]/85 px-4 py-1.5 text-[10px] sm:text-xs uppercase tracking-[0.14em] text-[var(--muted)] text-center"
         >
-          <span className="w-2 h-2 rounded-full bg-[var(--lime)] animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-[var(--lime)] animate-pulse shrink-0" />
           <span className="text-[var(--fg)] font-semibold">
-            Rotaract KAHE &times; AI Spark Present
+            <span className="text-[var(--lime)]">Rotaract Club of KAHE</span>{" "}
+            &times; AI Spark Club &times; Dept. of AI &amp; DS
           </span>
         </div>
       </div>
@@ -207,12 +206,12 @@ export function Hero() {
         <h1 className="font-display hero-headline uppercase text-[var(--fg)] flex flex-col items-center">
           <span className="overflow-hidden block py-0.5">
             <span ref={line1Ref} className="block will-change-transform">
-              8-Hour Rapid
+              Two-Day Inter-College
             </span>
           </span>
           <span className="overflow-hidden block py-0.5">
             <span ref={line2Ref} className="block will-change-transform">
-              Sparkon Hackathon
+              SPARKON 2K26
             </span>
           </span>
           <span className="overflow-hidden block pt-1 pb-2">
@@ -229,29 +228,32 @@ export function Hero() {
                   <Zap size={18} className="fill-current" />
                 </span>
               </span>
-              <span>Build for the SDGs.</span>
+              <span>Events &amp; Innovation Expo.</span>
             </span>
           </span>
         </h1>
 
-        {/* Floating Isometric Cube Centerpiece (animate wrapper div, not SVG element) */}
+        {/* Floating Isometric Cube Centerpiece */}
         <div ref={cubeWrapRef} className="mt-4 sm:mt-6">
           <div className="float-cube">
             <HeroSparkonCube className="w-36 h-36 sm:w-48 sm:h-48 drop-shadow-[0_18px_40px_rgba(200,255,46,0.18)]" />
           </div>
         </div>
 
-        {/* Hero Action Pill with Kinetic Arrow Swap (00:03-00:04) */}
-        <div ref={ctaWrapRef} className="mt-5">
+        {/* Hero Action Pill with Kinetic Arrow Swap */}
+        <div ref={ctaWrapRef} className="mt-5 flex flex-wrap items-center justify-center gap-3">
           <KineticButton
             variant="outline"
-            href="#tracks"
+            href="#events"
             onClick={(e) => {
               e.preventDefault();
-              scrollTo("tracks");
+              scrollTo("events");
             }}
           >
-            Explore SDG Tracks
+            Explore Events &amp; Expo
+          </KineticButton>
+          <KineticButton variant="primary" href="/register">
+            Register Now
           </KineticButton>
         </div>
       </div>
@@ -261,17 +263,17 @@ export function Hero() {
         ref={cornersRef}
         className="relative z-10 max-w-7xl w-full mx-auto flex items-end justify-between gap-4"
       >
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)]/85 backdrop-blur-sm px-4 py-3 sm:px-5 sm:py-3.5 min-w-[125px] sm:min-w-[155px]">
-          <p className="font-display text-lg sm:text-xl font-extrabold text-[var(--fg)] leading-none">
-            8 HRS
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)]/85 backdrop-blur-sm px-4 py-3 sm:px-5 sm:py-3.5 min-w-[130px] sm:min-w-[165px]">
+          <p className="font-display text-base sm:text-xl font-extrabold text-[var(--fg)] leading-none">
+            DEC 21–22
           </p>
           <p className="text-[11px] sm:text-xs text-[var(--muted)] mt-1.5">
-            Rapid Sprint &bull; {EVENT.dateLabel}
+            Two-Day Events &amp; Expo
           </p>
         </div>
 
-        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)]/85 backdrop-blur-sm px-4 py-3 sm:px-5 sm:py-3.5 text-right min-w-[125px] sm:min-w-[155px]">
-          <p className="font-display text-lg sm:text-xl font-extrabold text-[var(--fg)] leading-none">
+        <div className="rounded-xl border border-[var(--border)] bg-[var(--surface)]/85 backdrop-blur-sm px-4 py-3 sm:px-5 sm:py-3.5 text-right min-w-[130px] sm:min-w-[165px]">
+          <p className="font-display text-base sm:text-xl font-extrabold text-[var(--fg)] leading-none">
             {EVENT.venueLabel}
           </p>
           <p className="text-[11px] sm:text-xs text-[var(--muted)] mt-1.5">

@@ -24,17 +24,21 @@ const fontBody = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "Sparkon Hackathon | 8-Hour Rapid SDG Hackathon",
+  title: "SPARKON 2K26 | Two-Day Inter-College Events & Innovation Expo",
   description:
-    "Sparkon Hackathon is an 8-hour rapid sprint focused on the UN Sustainable Development Goals, jointly hosted by the Rotaract Club of Karpagam Academy of Higher Education and AI Spark.",
+    "SPARKON 2K26 (December 21 & 22, 2026) at Karpagam Academy of Higher Education, Coimbatore — two-day inter-college technical & non-technical competitions and Student Innovation Expo, organised by Rotaract Club of KAHE, AI Spark Club, and the Department of AI & Data Science.",
   keywords: [
-    "Sparkon Hackathon",
-    "SDG Hackathon",
-    "Sustainable Development Goals",
-    "Rotaract Club of KAHE",
-    "AI Spark",
+    "SPARKON 2K26",
+    "KAHE",
     "Karpagam Academy of Higher Education",
-    "Coimbatore Hackathon",
+    "Rotaract Club of KAHE",
+    "AI Spark Club",
+    "Department of AI & Data Science",
+    "Student Innovation Expo",
+    "Datathon",
+    "AI Quiz",
+    "Hackathon",
+    "Coimbatore College Fest",
   ],
 };
 

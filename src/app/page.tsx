@@ -4,6 +4,7 @@ import { AboutSection } from "@/components/sections/AboutSection";
 import { KineticManifesto } from "@/components/sections/KineticManifesto";
 import { JourneySection } from "@/components/sections/JourneySection";
 import { TracksSection } from "@/components/sections/TracksSection";
+import { ExpoSection } from "@/components/sections/ExpoSection";
 import { ScheduleSection } from "@/components/sections/ScheduleSection";
 import { PrizesSection } from "@/components/sections/PrizesSection";
 import { RegisterCTASection } from "@/components/sections/RegisterCTASection";
@@ -19,6 +20,7 @@ export default function HomePage() {
       <KineticManifesto />
       <JourneySection />
       <TracksSection />
+      <ExpoSection />
       <ScheduleSection />
       <PrizesSection />
       <RegisterCTASection />

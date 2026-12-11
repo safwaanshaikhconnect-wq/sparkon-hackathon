@@ -15,6 +15,10 @@ export interface RegistrationSubmitResponse {
   ok: boolean;
   registrationId?: string;
   teamName?: string;
+  participationType?: string;
+  day1EventName?: string;
+  day2Expo?: string;
+  expoProjectTitle?: string;
   message: string;
   code?: string;
   field?: string;

@@ -98,7 +98,6 @@ export function AboutSection() {
         );
       }
 
-      // Clip-path upward unveil on countdown box (00:09-00:10)
       if (countdownBoxRef.current) {
         tl.fromTo(
           countdownBoxRef.current,
@@ -149,10 +148,9 @@ export function AboutSection() {
       id="about"
       ref={sectionRef}
       className="relative py-20 sm:py-28 px-4 sm:px-8 bg-[var(--bg)]"
-      aria-label="About Sparkon Hackathon"
+      aria-label="About SPARKON 2K26"
     >
       <div className="max-w-5xl mx-auto">
-        {/* Brush Kicker + Display Heading */}
         <div ref={headerRef} className="mb-10">
           <p className="font-accent text-2xl sm:text-3xl text-[var(--lime)] leading-none mb-1">
             ABOUT
@@ -162,33 +160,35 @@ export function AboutSection() {
           </h2>
         </div>
 
-        {/* Editorial Narrative */}
         <div className="space-y-5 text-sm sm:text-base md:text-lg text-[var(--fg)]/85 leading-relaxed max-w-4xl">
           <p
             ref={(el) => {
               paragraphsRef.current[0] = el;
             }}
           >
-            Sparkon Hackathon is an intense{" "}
+            SPARKON 2K26 is a{" "}
             <span className="text-[var(--lime)] font-semibold">
-              8-hour rapid innovation sprint
+              two-day inter-college programme (December 21 &amp; 22, 2026)
             </span>{" "}
-            where student builders, designers, and problem-solvers turn bold
-            ideas into working prototypes in a single day.
+            featuring six technical and non-technical competitions on Day 1,
+            followed by a vibrant Student Innovation &amp; Development Expo on
+            Day 2.
           </p>
           <p
             ref={(el) => {
               paragraphsRef.current[1] = el;
             }}
           >
-            Centered around the{" "}
+            Built around{" "}
             <span className="text-[var(--fg)] font-semibold">
-              United Nations Sustainable Development Goals (SDGs)
+              Innovation, Creativity &amp; Competition
             </span>
-            , Sparkon challenges teams to tackle real-world environmental,
-            social, and civic problems with practical technology—from climate
-            resilience and clean energy to health, education, and inclusive
-            cities.
+            , SPARKON 2K26 brings together builders, analysts, speakers, and
+            creators across AI, Data Science, and Computer Science—with{" "}
+            <span className="text-[var(--lime)] font-medium">
+              food stalls open on campus throughout both days
+            </span>
+            .
           </p>
           <p
             ref={(el) => {
@@ -196,31 +196,32 @@ export function AboutSection() {
             }}
             className="text-[var(--muted)]"
           >
-            Jointly hosted by the{" "}
+            Jointly organised by the{" "}
             <span className="text-[var(--fg)] font-medium">
               Rotaract Club of Karpagam Academy of Higher Education
-            </span>{" "}
-            and{" "}
-            <span className="text-[var(--fg)] font-medium">AI Spark</span>{" "}
-            (our department AI club), Sparkon bridges social impact leadership
-            with hands-on AI and software engineering.
+            </span>
+            ,{" "}
+            <span className="text-[var(--fg)] font-medium">AI Spark Club</span>,
+            and the{" "}
+            <span className="text-[var(--fg)] font-medium">
+              Department of AI &amp; Data Science
+            </span>
+            , KAHE.
           </p>
         </div>
 
-        {/* Framed Countdown Box with Clip-Path Unveil */}
+        {/* Framed Countdown Box */}
         <div
           ref={countdownBoxRef}
           className="mt-12 sm:mt-16 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-10"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-6 mb-6 border-b border-[var(--border)]">
             <span className="text-xs uppercase tracking-[0.2em] text-[var(--muted)] font-medium">
-              Countdown to Kickoff
+              Countdown to Day 1 Kickoff
             </span>
             <span className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full border border-[var(--border-lime)] bg-[var(--lime)]/10 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--lime)]">
               <span className="w-1.5 h-1.5 rounded-full bg-[var(--lime)] animate-pulse" />
-              {EVENT.targetDateIso
-                ? "Live Countdown • 8-Hour Rapid Sprint"
-                : "Date & Countdown Revealing Soon • 8-Hour Rapid Sprint"}
+              Live Countdown &bull; Dec 21, 9:00 AM IST
             </span>
           </div>
 

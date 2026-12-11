@@ -6,8 +6,19 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { HOSTS } from "@/lib/data";
 import {
   AiSparkPlaceholderLogo,
+  DeptAiDsPlaceholderLogo,
   RotaractPlaceholderLogo,
 } from "@/components/shared/Logos";
+
+function HostBadgeLogo({ id }: { id: "rotaract" | "aispark" | "aids" }) {
+  if (id === "rotaract") {
+    return <RotaractPlaceholderLogo className="w-14 h-14 shrink-0" />;
+  }
+  if (id === "aispark") {
+    return <AiSparkPlaceholderLogo className="w-14 h-14 shrink-0" />;
+  }
+  return <DeptAiDsPlaceholderLogo className="w-14 h-14 shrink-0" />;
+}
 
 export function OrganizersSponsorsSection() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -32,12 +43,11 @@ export function OrganizersSponsorsSection() {
         },
       });
 
-      // Staggered dual-card lift (00:12-00:14)
       if (validHosts.length > 0) {
         tl.fromTo(
           validHosts,
           {
-            y: (idx) => (idx === 0 ? 34 : 52),
+            y: (idx) => 28 + idx * 12,
             scale: 0.96,
             opacity: 0,
           },
@@ -46,7 +56,7 @@ export function OrganizersSponsorsSection() {
             scale: 1,
             opacity: 1,
             duration: 0.8,
-            stagger: 0.14,
+            stagger: 0.12,
             ease: "power3.out",
           }
         );
@@ -65,6 +75,9 @@ export function OrganizersSponsorsSection() {
     return () => ctx.revert();
   }, []);
 
+  const primaryHost = HOSTS[0];
+  const partnerHosts = HOSTS.slice(1);
+
   return (
     <section
       id="partners"
@@ -82,40 +95,57 @@ export function OrganizersSponsorsSection() {
           </h2>
         </div>
 
-        {/* Co-Hosts Tier */}
-        <div className="mb-10">
-          <p className="text-center text-xs uppercase tracking-[0.2em] text-[var(--muted)] font-medium mb-4">
-            Jointly Hosted By
-          </p>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {HOSTS.map((host, idx) => (
-              <div
-                key={host.id}
-                ref={(el) => {
-                  hostRefs.current[idx] = el;
-                }}
-                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-lime)] p-6 sm:p-7 flex items-center gap-4 transition-colors duration-200"
-              >
-                {host.id === "rotaract" ? (
-                  <RotaractPlaceholderLogo className="w-14 h-14 shrink-0" />
-                ) : (
-                  <AiSparkPlaceholderLogo className="w-14 h-14 shrink-0" />
-                )}
+        {/* Featured Top Organiser: Rotaract Club of KAHE */}
+        {primaryHost && (
+          <div className="mb-4">
+            <div
+              ref={(el) => {
+                hostRefs.current[0] = el;
+              }}
+              className="rounded-2xl border border-[var(--border-lime)] bg-[var(--surface)] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors duration-200"
+            >
+              <div className="flex items-center gap-4">
+                <HostBadgeLogo id={primaryHost.id} />
                 <div className="min-w-0">
-                  <h3 className="font-display text-sm sm:text-base font-bold text-[var(--fg)] leading-snug">
-                    {host.name}
+                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[var(--lime)] mb-1">
+                    Lead Organising Partner
+                  </p>
+                  <h3 className="font-display text-base sm:text-lg font-bold text-[var(--fg)] leading-snug">
+                    {primaryHost.name}
                   </h3>
                   <p className="text-xs text-[var(--muted)] mt-1">
-                    {host.tagline}
+                    {primaryHost.tagline}
                   </p>
                 </div>
               </div>
-            ))}
+            </div>
           </div>
+        )}
+
+        {/* Co-Organisers: AI Spark Club & Dept. of AI & DS */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-10">
+          {partnerHosts.map((host, idx) => (
+            <div
+              key={host.id}
+              ref={(el) => {
+                hostRefs.current[idx + 1] = el;
+              }}
+              className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-lime)] p-6 sm:p-7 flex items-center gap-4 transition-colors duration-200"
+            >
+              <HostBadgeLogo id={host.id} />
+              <div className="min-w-0">
+                <h3 className="font-display text-sm sm:text-base font-bold text-[var(--fg)] leading-snug">
+                  {host.name}
+                </h3>
+                <p className="text-xs text-[var(--muted)] mt-1">
+                  {host.tagline}
+                </p>
+              </div>
+            </div>
+          ))}
         </div>
 
-        {/* Sponsors Slot (Ready for Title / Associate Sponsor Logos) */}
+        {/* Sponsors Slot */}
         <div ref={sponsorRef}>
           <p className="text-center text-xs uppercase tracking-[0.2em] text-[var(--muted)] font-medium mb-4">
             Sponsors &amp; Community Partners
@@ -126,8 +156,8 @@ export function OrganizersSponsorsSection() {
               Sponsors Revealing Soon
             </p>
             <p className="text-xs sm:text-sm text-[var(--muted)] mt-2 max-w-md mx-auto">
-              Partner with Sparkon Hackathon to support student innovators
-              building sustainable solutions.
+              Partner with SPARKON 2K26 to support inter-college competitors and
+              student innovators at KAHE.
             </p>
           </div>
         </div>

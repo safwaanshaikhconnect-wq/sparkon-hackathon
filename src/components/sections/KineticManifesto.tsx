@@ -43,7 +43,6 @@ export function KineticManifesto() {
         }
       );
 
-      // Horizontal chip expansion physically parting words apart (00:07 -> 00:08)
       tl.fromTo(
         chips,
         {
@@ -66,7 +65,6 @@ export function KineticManifesto() {
         "-=0.4"
       );
 
-      // Pill-outlined phrases pop cleanly into lime border glow
       tl.fromTo(
         pills,
         {
@@ -104,13 +102,13 @@ export function KineticManifesto() {
       id="manifesto"
       ref={sectionRef}
       className="relative py-16 sm:py-24 px-4 sm:px-8 border-y border-[var(--border)] bg-[#0B0B0B] overflow-hidden"
-      aria-label="Sparkon Rapid Sprint Pillars"
+      aria-label="SPARKON 2K26 Highlights"
     >
       <div className="max-w-5xl mx-auto flex flex-col items-center gap-4 sm:gap-5 text-center font-display text-lg sm:text-3xl md:text-4xl font-bold tracking-tight text-[var(--fg)]">
         {/* Row 1 */}
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2.5">
           <span ref={setTokenRef(0)} className="inline-block">
-            8-Hour Sprint
+            Two-Day Fest
           </span>
 
           <span
@@ -124,17 +122,17 @@ export function KineticManifesto() {
           </span>
 
           <span ref={setTokenRef(1)} className="inline-block text-[var(--muted)]">
-            Rapid Ideation
+            6 Competitions
           </span>
           <span ref={setTokenRef(2)} className="inline-block">
-            UN SDGs
+            AI &amp; Data Science
           </span>
         </div>
 
         {/* Row 2 */}
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2.5">
           <span ref={setTokenRef(3)} className="inline-block text-[var(--muted)]">
-            Student Builders
+            Inter-College
           </span>
 
           <span
@@ -151,11 +149,11 @@ export function KineticManifesto() {
             ref={setPillRef(0)}
             className="inline-flex items-center rounded-full border border-[var(--border-lime)] bg-[var(--lime)]/10 px-4 py-1 sm:px-5 sm:py-1.5 text-base sm:text-2xl md:text-3xl text-[var(--fg)]"
           >
-            Mentor Check-ins
+            Innovation Expo
           </span>
 
           <span ref={setTokenRef(4)} className="inline-block text-[var(--muted)]">
-            Live Pitches
+            Food Stalls
           </span>
         </div>
 
@@ -172,7 +170,7 @@ export function KineticManifesto() {
             ref={setPillRef(2)}
             className="inline-flex items-center rounded-full border border-[var(--border-lime)] bg-[var(--lime)]/10 px-4 py-1 sm:px-5 sm:py-1.5 text-base sm:text-2xl md:text-3xl text-[var(--fg)]"
           >
-            AI Spark
+            AI Spark &times; AI &amp; DS
           </span>
 
           <span
@@ -186,7 +184,7 @@ export function KineticManifesto() {
           </span>
 
           <span ref={setTokenRef(5)} className="inline-block">
-            Real Impact
+            Cash Prizes
           </span>
         </div>
       </div>

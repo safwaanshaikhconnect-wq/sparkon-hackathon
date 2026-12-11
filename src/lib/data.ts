@@ -1,5 +1,5 @@
 export interface HostOrg {
-  id: "rotaract" | "aispark";
+  id: "rotaract" | "aispark" | "aids";
   name: string;
   shortName: string;
   tagline: string;
@@ -12,17 +12,32 @@ export interface JourneyStep {
   rotationClass: string;
 }
 
-export interface SdgTrack {
-  id: string;
+export type CompetitionCategory = "Technical" | "Non-Technical";
+
+export type Day1CompetitionId =
+  | "datathon"
+  | "ai-quiz"
+  | "hackathon"
+  | "esports"
+  | "reel-making"
+  | "debate";
+
+export interface CompetitionEvent {
+  id: Day1CompetitionId;
   number: string;
   title: string;
-  sdgBadges: string[];
+  category: CompetitionCategory;
+  minTeamSize: number;
+  maxTeamSize: number;
+  teamSizeLabel: string;
+  duration: string;
   summary: string;
-  mvpIdeas: string[];
+  rules: string[];
 }
 
 export interface SchedulePhase {
   number: string;
+  day: string;
   phase: string;
   time: string;
   detail: string;
@@ -43,18 +58,17 @@ export interface FaqItem {
 }
 
 export const EVENT = {
-  name: "Sparkon Hackathon",
-  shortName: "SPARKON",
-  duration: "8 Hours",
-  format: "8-Hour Rapid Hackathon",
-  theme: "Sustainable Development Goals (UN SDGs)",
-  dateLabel: "14 Dec 2026",
-  dateSublabel: "14 December 2026 • 10:00 AM IST",
+  name: "SPARKON 2K26",
+  shortName: "SPARKON 2K26",
+  duration: "2 Days",
+  format: "Two-Day Inter-College Events & Expo",
+  theme: "Innovation • Creativity • Competition",
+  dateLabel: "Dec 21 & 22, 2026",
+  dateSublabel: "21 & 22 December 2026",
   venueLabel: "KAHE",
   venueSublabel: "Coimbatore",
-  // Kickoff: 14 December 2026, 10:00 AM IST (+05:30)
-  targetDateIso: "2026-12-14T10:00:00+05:30" as string | null,
-  // Set your registration link (Devfolio, Unstop, Google Form, Luma, etc.) when ready.
+  // Day 1 Kickoff: 21 December 2026, 9:00 AM IST (+05:30)
+  targetDateIso: "2026-12-21T09:00:00+05:30" as string | null,
   registrationUrl: null as string | null,
 };
 
@@ -63,173 +77,242 @@ export const HOSTS: HostOrg[] = [
     id: "rotaract",
     name: "Rotaract Club of Karpagam Academy of Higher Education",
     shortName: "Rotaract KAHE",
-    tagline: "Community & Youth Leadership Co-Host • RI District 3206",
+    tagline: "Co-Organiser • RI District 3206",
   },
   {
     id: "aispark",
-    name: "AI Spark",
-    shortName: "AI Spark",
-    tagline: "Department AI Club • Technical Co-Host",
+    name: "AI Spark Club",
+    shortName: "AI Spark Club",
+    tagline: "Co-Organiser • Student AI Association, KAHE",
+  },
+  {
+    id: "aids",
+    name: "Department of AI & Data Science",
+    shortName: "Dept. of AI & DS",
+    tagline: "Academic Host • Karpagam Academy of Higher Education",
   },
 ];
 
 export const MARQUEE_TOKENS = [
-  "SPARKON HACKATHON",
-  "8-HOUR RAPID SPRINT",
-  "SUSTAINABLE DEVELOPMENT GOALS",
-  "ROTARACT KAHE × AI SPARK",
+  "SPARKON 2K26",
+  "INNOVATION • CREATIVITY • COMPETITION",
+  "DEC 21 & 22 • TWO-DAY INTER-COLLEGE FEST",
+  "TECHNICAL & NON-TECHNICAL EVENTS",
+  "STUDENT INNOVATION EXPO",
+  "ROTARACT KAHE × AI SPARK × DEPT. OF AI & DS",
 ];
 
 export const JOURNEY_STEPS: JourneyStep[] = [
   {
-    id: "register",
-    title: "REGISTER",
+    id: "choose",
+    title: "CHOOSE",
     description:
-      "Form your squad and lock in your slot for the 8-hour rapid SDG sprint.",
+      "Pick any 1 of 7 SPARKON 2K26 events—either one of the 6 Day-1 competitions or the Day-2 Student Expo.",
     rotationClass: "lg:-rotate-6 lg:translate-y-4",
   },
   {
-    id: "ideate",
-    title: "IDEATE",
+    id: "compete",
+    title: "COMPETE",
     description:
-      "Pick an SDG problem track and zero in on a real-world campus or civic challenge.",
+      "Battle across Datathon, AI Quiz, Hackathon, E-Sports, Reels, or Debate on December 21.",
     rotationClass: "lg:rotate-3 lg:-translate-y-3",
   },
   {
-    id: "build",
-    title: "BUILD",
+    id: "exhibit",
+    title: "EXHIBIT",
     description:
-      "Code, prototype, and ship a focused working MVP under rapid-fire mentorship.",
+      "Showcase working models and AI innovations at the Day-2 Student Expo on December 22.",
     rotationClass: "lg:-rotate-3 lg:translate-y-2",
   },
   {
-    id: "impact",
-    title: "IMPACT",
+    id: "win",
+    title: "WIN",
     description:
-      "Pitch your prototype live to judges and spark measurable sustainable change.",
+      "Take home cash prizes, merit honours, and official participation certificates.",
     rotationClass: "lg:rotate-6 lg:-translate-y-2",
   },
 ];
 
-export const SDG_TRACKS: SdgTrack[] = [
+export const COMPETITIONS: CompetitionEvent[] = [
   {
-    id: "climate-energy",
+    id: "datathon",
     number: "01",
-    title: "Climate Action & Clean Energy",
-    sdgBadges: ["SDG 7", "SDG 13", "SDG 15"],
+    title: "Datathon",
+    category: "Technical",
+    minTeamSize: 1,
+    maxTeamSize: 4,
+    teamSizeLabel: "1–4 Members",
+    duration: "4 Hours",
     summary:
-      "Build rapid digital tools that measure carbon footprints, optimize clean energy usage, or protect local ecosystems and green cover.",
-    mvpIdeas: [
-      "Campus energy & e-waste tracker with actionable reduction nudges",
-      "Hyperlocal heat-island or air-quality alert dashboard using open data",
-      "Smart solar microgrid load estimator for small communities",
+      "Analyze an on-spot dataset, uncover actionable insights, and present crisp analytical storytelling within a focused 4-hour sprint.",
+    rules: [
+      "Team size: 1–4 members",
+      "Dataset will be provided on the spot",
+      "Tools permitted: SQL, Power BI, Excel, and Python",
+      "Laptop is mandatory • Proposed duration: 4 hours",
     ],
   },
   {
-    id: "health-hunger",
+    id: "ai-quiz",
     number: "02",
-    title: "Good Health & Zero Hunger",
-    sdgBadges: ["SDG 2", "SDG 3"],
+    title: "AI Quiz (AIQ)",
+    category: "Technical",
+    minTeamSize: 1,
+    maxTeamSize: 2,
+    teamSizeLabel: "1–2 Members",
+    duration: "Prelims (30m) + Buzzer Final",
     summary:
-      "Create accessible solutions that connect surplus food to shelters, improve preventive wellness, or streamline emergency health support.",
-    mvpIdeas: [
-      "Real-time hostel/canteen surplus food rescue matching app",
-      "Multilingual medication & preventive screening reminder assistant",
-      "AI-assisted triage & symptom guidance portal for rural clinics",
+      "Test your speed and depth across AI tools, AI companies, and core computer science through rapid preliminary and buzzer final rounds.",
+    rules: [
+      "Team size: 1–2 members",
+      "Preliminary round (~30 mins) followed by Top-5 Buzzer Final",
+      "Quiz topics: AI tools, AI companies, and computer science",
     ],
   },
   {
-    id: "education-inclusion",
+    id: "hackathon",
     number: "03",
-    title: "Quality Education & Inclusion",
-    sdgBadges: ["SDG 4", "SDG 5", "SDG 10"],
+    title: "Hackathon",
+    category: "Technical",
+    minTeamSize: 1,
+    maxTeamSize: 4,
+    teamSizeLabel: "1–4 Members",
+    duration: "3 Hours",
     summary:
-      "Design assistive tech, adaptive learning tools, and inclusive platforms that widen access to skills, mentorship, and safe opportunities.",
-    mvpIdeas: [
-      "Voice-first study companion for regional-language & visually impaired learners",
-      "Peer skill-exchange and micro-mentorship matcher for first-gen students",
-      "Accessible sign-to-text or captioning helper for classroom lectures",
+      "Bring your own problem statement and ship a working prototype in 3 high-energy hours—judged on creativity, relevance, and live output.",
+    rules: [
+      "Team size: 1–4 members • Time allotted: 3 hours",
+      "Participants can choose their own problem statement",
+      "Must build a working prototype or solution within the allotted time",
+      "Judged on creativity, practical relevance, and working output",
     ],
   },
   {
-    id: "cities-water",
+    id: "esports",
     number: "04",
-    title: "Sustainable Cities & Clean Water",
-    sdgBadges: ["SDG 6", "SDG 9", "SDG 11", "SDG 12"],
+    title: "E-Sports",
+    category: "Non-Technical",
+    minTeamSize: 2,
+    maxTeamSize: 2,
+    teamSizeLabel: "2 Members (Duo)",
+    duration: "Day 1 Brackets",
     summary:
-      "Engineer smart civic utilities for waste circularity, water conservation, safer public transit, and resilient urban neighborhoods.",
-    mvpIdeas: [
-      "Smart waste-segregation verifier using lightweight computer vision",
-      "Campus rainwater harvesting & leak-reporting civic map",
-      "Carpool and last-mile public transit optimizer for daily commuters",
+      "Lock in your duo and compete head-to-head in high-stakes knockout brackets alongside SPARKON 2K26’s technical showcase.",
+    rules: [
+      "Team size: strictly 2 members",
+      "Game title is yet to be decided",
+      "Further game-specific rules and brackets will be announced soon",
     ],
   },
   {
-    id: "open-sdg",
+    id: "reel-making",
     number: "05",
-    title: "Open SDG Innovation",
-    sdgBadges: ["All 17 Goals"],
+    title: "Video Creation — Reel-Making",
+    category: "Non-Technical",
+    minTeamSize: 1,
+    maxTeamSize: 1,
+    teamSizeLabel: "Solo (1 Member)",
+    duration: "3 Hours",
     summary:
-      "Have a bold idea spanning multiple UN Sustainable Development Goals? Bring any software, AI, or hardware-simulated prototype that drives impact.",
-    mvpIdeas: [
-      "AI misinformation & climate-scam fact checker for local communities",
-      "Transparent micro-volunteering & impact verification ledger",
-      "Small-farmer crop advisory & fair-price marketplace prototype",
+      "Craft a punchy 30–60 second animated reel on an on-spot topic across Computer Science, AI, and Data Science.",
+    rules: [
+      "Solo participation (1 member) • Event duration: 3 hours",
+      "Video length: 30–60 seconds on an on-spot CS / AI / DS topic",
+      "Realistic AI-generated video content is NOT permitted — animated content only",
+    ],
+  },
+  {
+    id: "debate",
+    number: "06",
+    title: "Debate Competition",
+    category: "Non-Technical",
+    minTeamSize: 1,
+    maxTeamSize: 1,
+    teamSizeLabel: "Solo (1 Member)",
+    duration: "Day 1 Rounds",
+    summary:
+      "Articulate sharp arguments and counterpoints on timely Artificial Intelligence debates shaping society and technology.",
+    rules: [
+      "Solo participation (1 member)",
+      "Debate topics centred on Artificial Intelligence",
+      "Specific topics and round time limits will be announced soon",
     ],
   },
 ];
 
+export const EXPO_INFO = {
+  title: "Student Innovation & Development Expo",
+  dateLabel: "December 22, 2026",
+  timeLabel: "9:00 AM – 3:00 PM",
+  teamSizeLabel: "1–4 Members • Single Project",
+  minTeamSize: 1,
+  maxTeamSize: 4,
+  summary:
+    "Day 2 opens the floor for students to showcase working prototypes, models, and AI-driven innovations to fellow participants, faculty, and visitors across campus.",
+  rules: [
+    "Dedicated booth area will be allocated to each approved student or team.",
+    "Each student or team may display one project per slot (1–4 members).",
+    "Participants must attend the expo and follow event coordinators’ instructions.",
+    "Prior registration must be completed before the event closes.",
+  ],
+  foodNote: "Food stalls will be available on campus throughout both days of SPARKON 2K26.",
+};
+
 export const SCHEDULE_PHASES: SchedulePhase[] = [
   {
     number: "01",
-    phase: "Check-in, Opening Brief & Track Kickoff",
-    time: "TBA",
+    day: "Day 1 • Dec 21",
+    phase: "Technical Events (Datathon, AI Quiz, Hackathon)",
+    time: "Dec 21",
     detail:
-      "Team verification, SDG track orientation, and rapid-sprint rules briefing.",
+      "Check-in and Day-1 technical competitions across analytics, AI quizzing, and 3-hour rapid prototyping.",
   },
   {
     number: "02",
-    phase: "Rapid Build Sprint — Ideate & Prototype",
-    time: "TBA",
+    day: "Day 1 • Dec 21",
+    phase: "Non-Technical Events (E-Sports, Reel-Making, Debate)",
+    time: "Dec 21",
     detail:
-      "Heads-down hacking to validate your SDG problem and build a working MVP.",
+      "Parallel non-technical brackets, animated reel sprint, and AI-themed debate rounds. Food stalls open all day.",
   },
   {
     number: "03",
-    phase: "Mentor Check-in & Prototype Freeze",
-    time: "TBA",
+    day: "Day 2 • Dec 22",
+    phase: "Student Innovation & Development Expo",
+    time: "9:00 AM – 3:00 PM",
     detail:
-      "Quick technical & pitch feedback from mentors before final code submission.",
+      "Live booth showcase of student projects, working models, and practical AI applications for visitors and evaluators.",
   },
   {
     number: "04",
-    phase: "Live Demos, Judging & Closing Ceremony",
-    time: "TBA",
+    day: "Day 2 • Dec 22",
+    phase: "Prize Distribution & Closing Ceremony",
+    time: "1:30 PM – 3:00 PM",
     detail:
-      "Crisp 3-minute live pitches to the jury, winner announcement, and wrap-up.",
+      "Tentative prize distribution for cash award winners and certificates for winners and participants.",
   },
 ];
 
 export const PRIZES: PrizeTier[] = [
   {
-    rank: "1st Prize",
-    amount: "REVEALING SOON",
-    ringLabel: "FIRST PRIZE • FIRST PRIZE • ",
-    subtitle: "Grand Winner + Official Certificates & Perks",
+    rank: "Cash Prizes",
+    amount: "₹21,000 TOTAL",
+    ringLabel: "₹21,000 POOL • ₹21,000 POOL • ",
+    subtitle: "Cash awards across Day-1 & Day-2 winners",
     align: "right",
   },
   {
-    rank: "2nd Prize",
-    amount: "REVEALING SOON",
-    ringLabel: "SECOND PRIZE • SECOND PRIZE • ",
-    subtitle: "First Runner-Up + Official Certificates & Perks",
+    rank: "Winner Honours",
+    amount: "MERIT CERTIFICATES",
+    ringLabel: "WINNER HONOURS • WINNER HONOURS • ",
+    subtitle: "Official merit certificates & recognition (Day 2, 1:30–3:00 PM)",
     align: "left",
   },
   {
-    rank: "3rd Prize",
-    amount: "REVEALING SOON",
-    ringLabel: "THIRD PRIZE • THIRD PRIZE • ",
-    subtitle: "Second Runner-Up + Official Certificates & Perks",
+    rank: "All Participants",
+    amount: "CERTIFICATES",
+    ringLabel: "PARTICIPATION • PARTICIPATION • ",
+    subtitle: "Official participation certificates for every registered builder",
     align: "right",
   },
 ];
@@ -237,39 +320,39 @@ export const PRIZES: PrizeTier[] = [
 export const FAQS: FaqItem[] = [
   {
     number: "01",
-    question: "What is the theme of Sparkon Hackathon?",
+    question: "Can I join multiple competitions or combine one with the Day 2 Expo?",
     answer:
-      "Sparkon is centered on the United Nations Sustainable Development Goals (SDGs). Teams pick one of our 5 focused SDG tracks and build a practical prototype addressing real-world sustainability, social, or civic challenges.",
+      "No—the Day-2 Student Innovation Expo counts as an official SPARKON 2K26 event alongside the 6 Day-1 competitions. Each participant can register for only 1 of the 7 events (either one Day-1 competition or the Day-2 Expo).",
   },
   {
     number: "02",
-    question: "How does an 8-hour rapid hackathon work?",
+    question: "What are the team size limits for each event?",
     answer:
-      "Unlike multi-day marathons, Sparkon packs ideation, rapid prototyping, mentor feedback, and live judging into one high-energy 8-hour sprint. Focus on a sharp core problem and a working demo rather than bloated features.",
+      "Datathon, Hackathon, and the Day-2 Student Expo allow 1–4 members; AI Quiz allows 1–2 members; E-Sports requires strictly 2 members; Reel-Making and Debate are solo (1 member).",
   },
   {
     number: "03",
-    question: "Who is hosting Sparkon Hackathon?",
+    question: "Who is organising SPARKON 2K26?",
     answer:
-      "Sparkon Hackathon is jointly hosted by the Rotaract Club of Karpagam Academy of Higher Education (RI District 3206) and AI Spark, our department AI club.",
+      "SPARKON 2K26 is jointly organised by the Rotaract Club of Karpagam Academy of Higher Education (RI District 3206), AI Spark Club, and the Department of AI & Data Science at KAHE, Coimbatore.",
   },
   {
     number: "04",
-    question: "When will the exact date, schedule, and prizes be announced?",
+    question: "What should I bring for Datathon, Hackathon, and Reel-Making?",
     answer:
-      "The exact date, hour-by-hour schedule, and prize pool are being finalized and will be revealed soon. Keep an eye on this page and our club channels for the official drop.",
+      "A laptop is mandatory for Datathon (SQL, Power BI, Excel, Python permitted) and recommended for Hackathon. For Reel-Making, realistic AI-generated video content is not permitted—animated content only (30–60s).",
   },
   {
     number: "05",
-    question: "I have never participated in a hackathon before. Can I join?",
+    question: "Will food be available on campus during both days?",
     answer:
-      "Yes. First-time builders are encouraged to join. An 8-hour rapid format with dedicated SDG tracks and mentor check-ins is one of the best ways to ship your very first project.",
+      "Yes! Food stalls will be available on campus throughout both event days (December 21 & 22, 2026).",
   },
   {
     number: "06",
-    question: "What are the team size rules and prerequisites?",
+    question: "When do registrations close and when are prizes awarded?",
     answer:
-      "Exact team size limits and registration guidelines will be published when registrations open (TBA). Bring your laptop, charger, student ID, and a builder mindset — any tech stack or AI tool is welcome.",
+      "Online registrations close on 19 December 2026. Cash prizes are proposed for winners, and certificates are provided to winners and participants during Day 2 prize distribution (tentatively 1:30 PM – 3:00 PM on Dec 22).",
   },
 ];
 
@@ -277,5 +360,5 @@ export const SOCIALS = {
   instagram: "#partners",
   linkedin: "#partners",
   github: "#partners",
-  email: "mailto:hello@sparkon-hackathon.example",
+  email: "mailto:hello@sparkon-kahe.example",
 };

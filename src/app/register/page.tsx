@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { RegistrationPageClient } from "@/components/register/RegistrationPageClient";
 
 export const metadata: Metadata = {
-  title: "Register | Sparkon Hackathon — 14 December 2026",
+  title: "Register | SPARKON 2K26 — Dec 21 & 22, 2026",
   description:
-    "Register your team of 2 to 4 builders for Sparkon Hackathon on 14 December 2026 at Karpagam Academy of Higher Education (KAHE), Coimbatore. Theme: UN Sustainable Development Goals.",
+    "Common registration portal for SPARKON 2K26 (December 21 & 22, 2026) at Karpagam Academy of Higher Education, Coimbatore — register for Day 1 Competitions and the Day 2 Student Innovation Expo.",
 };
 
 export default function RegisterPage() {

@@ -1,26 +1,46 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowRight, ChevronDown, Sparkles } from "lucide-react";
-import { SDG_TRACKS } from "@/lib/data";
+import {
+  ArrowRight,
+  ChevronDown,
+  Clock,
+  Sparkles,
+  Users,
+} from "lucide-react";
+import { COMPETITIONS, type CompetitionCategory } from "@/lib/data";
+import { KineticButton } from "@/components/shared/KineticButton";
+
+type FilterOption = "All" | CompetitionCategory;
 
 export function TracksSection() {
-  const [activeId, setActiveId] = useState<string>(SDG_TRACKS[0].id);
+  const [filter, setFilter] = useState<FilterOption>("All");
+  const filteredCompetitions = useMemo(
+    () =>
+      filter === "All"
+        ? COMPETITIONS
+        : COMPETITIONS.filter((c) => c.category === filter),
+    [filter]
+  );
+
+  const [activeId, setActiveId] = useState<string>(COMPETITIONS[0].id);
   const [mobileOpenId, setMobileOpenId] = useState<string | null>(null);
-  const activeTrack =
-    SDG_TRACKS.find((t) => t.id === activeId) ?? SDG_TRACKS[0];
+
+  const activeComp =
+    filteredCompetitions.find((c) => c.id === activeId) ??
+    filteredCompetitions[0] ??
+    COMPETITIONS[0];
 
   const sectionRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
   const itemsRef = useRef<(HTMLDivElement | null)[]>([]);
   const panelRef = useRef<HTMLDivElement>(null);
   const panelInnerRef = useRef<HTMLDivElement>(null);
-  const ideasListRef = useRef<HTMLUListElement>(null);
+  const rulesListRef = useRef<HTMLUListElement>(null);
   const hasMountedRef = useRef(false);
 
-  // ScrollTrigger entrance animation (00:05-00:06 & 00:09-00:10)
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
@@ -55,7 +75,7 @@ export function TracksSection() {
             x: 0,
             opacity: 1,
             duration: 0.6,
-            stagger: 0.07,
+            stagger: 0.06,
             ease: "power3.out",
           },
           "-=0.35"
@@ -85,7 +105,6 @@ export function TracksSection() {
     return () => ctx.revert();
   }, []);
 
-  // Animate desktop detail panel & MVP ideas on track selection change
   useEffect(() => {
     if (!hasMountedRef.current) {
       hasMountedRef.current = true;
@@ -101,71 +120,113 @@ export function TracksSection() {
         gsap.fromTo(
           panelInnerRef.current,
           { opacity: 0, y: 12 },
-          { opacity: 1, y: 0, duration: 0.38, ease: "power2.out" }
+          { opacity: 1, y: 0, duration: 0.36, ease: "power2.out" }
         );
       }
-      if (ideasListRef.current) {
+      if (rulesListRef.current) {
         gsap.fromTo(
-          ideasListRef.current.children,
+          rulesListRef.current.children,
           { opacity: 0, y: 8 },
           {
             opacity: 1,
             y: 0,
-            duration: 0.35,
+            duration: 0.34,
             stagger: 0.06,
             ease: "power2.out",
-            delay: 0.08,
+            delay: 0.06,
           }
         );
       }
     }, panelRef);
 
     return () => ctx.revert();
-  }, [activeId]);
+  }, [activeComp.id]);
 
-  const handleTrackClick = (trackId: string) => {
-    setActiveId(trackId);
-    setMobileOpenId((prev) => (prev === trackId ? null : trackId));
+  const handleFilterChange = (nextFilter: FilterOption) => {
+    setFilter(nextFilter);
+    const nextList =
+      nextFilter === "All"
+        ? COMPETITIONS
+        : COMPETITIONS.filter((c) => c.category === nextFilter);
+    if (nextList.length > 0 && !nextList.some((c) => c.id === activeId)) {
+      setActiveId(nextList[0].id);
+    }
+    setMobileOpenId(null);
+  };
+
+  const handleTrackClick = (compId: string) => {
+    setActiveId(compId);
+    setMobileOpenId((prev) => (prev === compId ? null : compId));
   };
 
   return (
     <section
-      id="tracks"
+      id="events"
       ref={sectionRef}
       className="relative py-20 sm:py-28 px-4 sm:px-8 border-t border-[var(--border)] bg-[var(--surface)]/30"
-      aria-label="Sustainable Development Goals Tracks"
+      aria-label="Day 1 Competitions"
     >
       <div className="max-w-7xl mx-auto">
-        {/* Section Heading */}
+        {/* Section Heading + Filter Pills */}
         <div
           ref={headerRef}
-          className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-14"
+          className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 sm:mb-12"
         >
           <div>
             <p className="font-accent text-2xl sm:text-3xl text-[var(--lime)] leading-none mb-1">
-              Sustainable Development Goals
+              Day 1 &mdash; December 21, 2026
             </p>
             <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold uppercase tracking-tight text-[var(--fg)]">
-              SDG TRACKS
+              COMPETITIONS
             </h2>
           </div>
-          <p className="text-sm sm:text-base text-[var(--muted)] max-w-md leading-relaxed">
-            Pick one of five focused UN SDG tracks designed specifically for an
-            8-hour rapid prototype sprint.
-          </p>
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+            <p className="text-xs sm:text-sm text-[var(--muted)] max-w-sm leading-relaxed">
+              Choose <span className="text-[var(--fg)] font-semibold">1 of 6</span>{" "}
+              Day-1 competitions—you can also add the Day-2 Student Expo.
+            </p>
+            <div
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] p-1 self-start sm:self-auto"
+              role="group"
+              aria-label="Filter Day 1 events by category"
+            >
+              {(["All", "Technical", "Non-Technical"] as const).map((opt) => {
+                const count =
+                  opt === "All"
+                    ? COMPETITIONS.length
+                    : COMPETITIONS.filter((c) => c.category === opt).length;
+                const active = filter === opt;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => handleFilterChange(opt)}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      active
+                        ? "bg-[var(--lime)] text-[#111111]"
+                        : "text-[var(--muted)] hover:text-[var(--fg)]"
+                    }`}
+                  >
+                    {opt} ({count})
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
-        {/* Asymmetrical 12-Column Track Explorer (Desktop split, Mobile inline accordion) */}
+        {/* Asymmetrical 12-Column Explorer (Desktop split, Mobile inline accordion) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left: 5 Selectable Track Rows (5 cols) */}
+          {/* Left: Selectable Event Rows */}
           <div className="lg:col-span-5 flex flex-col gap-2.5">
-            {SDG_TRACKS.map((track, idx) => {
-              const isDesktopSelected = track.id === activeTrack.id;
-              const isMobileOpen = mobileOpenId === track.id;
+            {filteredCompetitions.map((comp, idx) => {
+              const isDesktopSelected = comp.id === activeComp.id;
+              const isMobileOpen = mobileOpenId === comp.id;
 
               return (
                 <div
-                  key={track.id}
+                  key={comp.id}
                   ref={(el) => {
                     itemsRef.current[idx] = el;
                   }}
@@ -182,55 +243,58 @@ export function TracksSection() {
                   <button
                     type="button"
                     aria-expanded={isMobileOpen}
-                    onClick={() => handleTrackClick(track.id)}
+                    onClick={() => handleTrackClick(comp.id)}
                     className="w-full text-left px-5 py-4 flex items-center justify-between gap-4 cursor-pointer"
                   >
                     <div className="flex items-start gap-3.5 min-w-0">
                       <span
                         className={`font-display text-sm font-black mt-0.5 shrink-0 ${
-                          isMobileOpen ? "text-[var(--lime)]" : "text-[var(--muted)]"
+                          isMobileOpen
+                            ? "text-[var(--lime)]"
+                            : "text-[var(--muted)]"
                         } ${
                           isDesktopSelected
                             ? "lg:text-[var(--lime)]"
                             : "lg:text-[var(--muted)]"
                         }`}
                       >
-                        {track.number}
+                        {comp.number}
                       </span>
                       <div className="min-w-0">
                         <p
                           className={`font-display text-sm sm:text-base font-bold tracking-tight leading-snug lg:truncate ${
-                            isMobileOpen ? "text-[var(--fg)]" : "text-[var(--fg)]/85"
+                            isMobileOpen
+                              ? "text-[var(--fg)]"
+                              : "text-[var(--fg)]/85"
                           } ${
                             isDesktopSelected
                               ? "lg:text-[var(--fg)]"
                               : "lg:text-[var(--fg)]/80"
                           }`}
                         >
-                          {track.title}
+                          {comp.title}
                         </p>
                         <div className="flex flex-wrap gap-1.5 mt-2">
-                          {track.sdgBadges.map((badge) => (
-                            <span
-                              key={badge}
-                              className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
-                                isMobileOpen
-                                  ? "border-[var(--border-lime)] bg-[var(--lime)]/10 text-[var(--lime)]"
-                                  : "border-[var(--border)] bg-[var(--bg)]/60 text-[var(--muted)]"
-                              } ${
-                                isDesktopSelected
-                                  ? "lg:border-[var(--border-lime)] lg:bg-[var(--lime)]/10 lg:text-[var(--lime)]"
-                                  : "lg:border-[var(--border)] lg:bg-[var(--bg)]/60 lg:text-[var(--muted)]"
-                              }`}
-                            >
-                              {badge}
-                            </span>
-                          ))}
+                          <span
+                            className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                              isMobileOpen
+                                ? "border-[var(--border-lime)] bg-[var(--lime)]/10 text-[var(--lime)]"
+                                : "border-[var(--border)] bg-[var(--bg)]/60 text-[var(--muted)]"
+                            } ${
+                              isDesktopSelected
+                                ? "lg:border-[var(--border-lime)] lg:bg-[var(--lime)]/10 lg:text-[var(--lime)]"
+                                : "lg:border-[var(--border)] lg:bg-[var(--bg)]/60 lg:text-[var(--muted)]"
+                            }`}
+                          >
+                            {comp.category}
+                          </span>
+                          <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--bg)]/60 text-[var(--muted)]">
+                            {comp.teamSizeLabel}
+                          </span>
                         </div>
                       </div>
                     </div>
 
-                    {/* Mobile chevron rotates down/up; Desktop arrow slides right */}
                     <ChevronDown
                       size={18}
                       className={`lg:hidden shrink-0 transition-transform duration-300 ${
@@ -251,7 +315,7 @@ export function TracksSection() {
                     />
                   </button>
 
-                  {/* Mobile Inline Expandable Content Directly Under Track Box */}
+                  {/* Mobile Inline Expandable Content Directly Under Card */}
                   <div className="lg:hidden">
                     <div
                       className={`accordion-grid ${
@@ -262,26 +326,44 @@ export function TracksSection() {
                     >
                       <div className="overflow-hidden">
                         <div className="px-5 pb-5 pt-4 border-t border-[var(--border)] bg-[var(--surface)]/80">
+                          <div className="flex flex-wrap gap-2 mb-3 text-[11px] text-[var(--lime)] font-semibold">
+                            <span className="inline-flex items-center gap-1">
+                              <Clock size={12} /> {comp.duration}
+                            </span>
+                            <span>&bull;</span>
+                            <span className="inline-flex items-center gap-1">
+                              <Users size={12} /> {comp.teamSizeLabel}
+                            </span>
+                          </div>
+
                           <p className="text-sm text-[var(--fg)]/85 leading-relaxed mb-5">
-                            {track.summary}
+                            {comp.summary}
                           </p>
 
                           <div className="pt-4 border-t border-[var(--border)]">
                             <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--lime)] mb-3">
                               <Sparkles size={13} />
-                              <span>8-Hour Rapid MVP Starter Ideas</span>
+                              <span>Format &amp; Rules</span>
                             </div>
-                            <ul className="space-y-2.5">
-                              {track.mvpIdeas.map((idea) => (
+                            <ul className="space-y-2.5 mb-5">
+                              {comp.rules.map((rule) => (
                                 <li
-                                  key={idea}
+                                  key={rule}
                                   className="flex items-start gap-2.5 text-xs text-[var(--muted)] leading-relaxed"
                                 >
                                   <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[var(--lime)] shrink-0" />
-                                  <span>{idea}</span>
+                                  <span>{rule}</span>
                                 </li>
                               ))}
                             </ul>
+
+                            <KineticButton
+                              variant="outline"
+                              href={`/register?event=${comp.id}`}
+                              className="w-full"
+                            >
+                              Register for {comp.title}
+                            </KineticButton>
                           </div>
                         </div>
                       </div>
@@ -292,56 +374,65 @@ export function TracksSection() {
             })}
           </div>
 
-          {/* Right: Desktop Active Track Detail Panel (7 cols) */}
+          {/* Right: Desktop Active Competition Detail Panel */}
           <div
             ref={panelRef}
-            className="hidden lg:block lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-10 relative overflow-hidden"
+            className="hidden lg:block lg:col-span-7 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-8 sm:p-10 relative overflow-hidden"
           >
             <div ref={panelInnerRef}>
-              {/* Giant watermark number */}
               <span
                 className="pointer-events-none select-none absolute -top-4 right-5 font-display text-8xl sm:text-9xl font-black text-[var(--lime)]/10 leading-none"
                 aria-hidden="true"
               >
-                {activeTrack.number}
+                {activeComp.number}
               </span>
 
               <div className="relative z-10">
                 <div className="flex flex-wrap items-center gap-2 mb-5">
-                  {activeTrack.sdgBadges.map((badge) => (
-                    <span
-                      key={badge}
-                      className="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[var(--lime)] text-[#111111]"
-                    >
-                      {badge}
-                    </span>
-                  ))}
+                  <span className="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[var(--lime)] text-[#111111]">
+                    {activeComp.category}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full border border-[var(--border-lime)] bg-[var(--lime)]/10 text-[var(--lime)]">
+                    <Users size={13} />
+                    {activeComp.teamSizeLabel}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-[var(--fg)]">
+                    <Clock size={13} className="text-[var(--lime)]" />
+                    {activeComp.duration}
+                  </span>
                 </div>
 
                 <h3 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--fg)] tracking-tight mb-4">
-                  {activeTrack.title}
+                  {activeComp.title}
                 </h3>
 
                 <p className="text-sm sm:text-base text-[var(--fg)]/85 leading-relaxed mb-8">
-                  {activeTrack.summary}
+                  {activeComp.summary}
                 </p>
 
                 <div className="pt-6 border-t border-[var(--border)]">
                   <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[var(--lime)] mb-4">
                     <Sparkles size={14} />
-                    <span>8-Hour Rapid MVP Starter Ideas</span>
+                    <span>Event Format &amp; Rules</span>
                   </div>
-                  <ul ref={ideasListRef} className="space-y-3">
-                    {activeTrack.mvpIdeas.map((idea) => (
+                  <ul ref={rulesListRef} className="space-y-3 mb-8">
+                    {activeComp.rules.map((rule) => (
                       <li
-                        key={idea}
+                        key={rule}
                         className="flex items-start gap-3 text-xs sm:text-sm text-[var(--muted)] leading-relaxed"
                       >
                         <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[var(--lime)] shrink-0" />
-                        <span>{idea}</span>
+                        <span>{rule}</span>
                       </li>
                     ))}
                   </ul>
+
+                  <KineticButton
+                    variant="outline"
+                    href={`/register?event=${activeComp.id}`}
+                  >
+                    Register for {activeComp.title}
+                  </KineticButton>
                 </div>
               </div>
             </div>

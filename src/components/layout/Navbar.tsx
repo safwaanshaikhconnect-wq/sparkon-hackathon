@@ -11,7 +11,8 @@ import { KineticButton } from "@/components/shared/KineticButton";
 
 const NAV_ITEMS = [
   { label: "About", id: "about" },
-  { label: "Tracks", id: "tracks" },
+  { label: "Events", id: "events" },
+  { label: "Expo", id: "expo" },
   { label: "Schedule", id: "schedule" },
   { label: "Prizes", id: "prizes" },
   { label: "FAQs", id: "faqs" },
@@ -60,7 +61,8 @@ export function Navbar() {
       "about",
       "manifesto",
       "journey",
-      "tracks",
+      "events",
+      "expo",
       "schedule",
       "prizes",
       "register",
@@ -121,11 +123,11 @@ export function Navbar() {
             href={isHome ? "#hero" : "/"}
             onClick={(e) => handleAnchor(e, "hero")}
             className="inline-flex items-center gap-2.5 group focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--lime)] rounded"
-            aria-label="Sparkon Hackathon — Back to home"
+            aria-label="SPARKON 2K26 — Back to home"
           >
             <SparkonLogoMark className="w-8 h-8 transition-transform duration-200 group-hover:scale-105" />
             <span className="font-display font-extrabold text-sm tracking-tight text-[var(--fg)] group-hover:text-[var(--lime)] transition-colors">
-              SPARKON
+              SPARKON 2K26
             </span>
           </Link>
         </div>

@@ -34,7 +34,6 @@ export function ScheduleSection() {
         },
       });
 
-      // Hairline draw left-to-right (00:09-00:10)
       if (validLines.length > 0) {
         tl.fromTo(
           validLines,
@@ -72,13 +71,13 @@ export function ScheduleSection() {
       id="schedule"
       ref={sectionRef}
       className="relative py-20 sm:py-28 px-4 sm:px-8 border-t border-[var(--border)] bg-[var(--bg)]"
-      aria-label="8-Hour Rapid Sprint Schedule"
+      aria-label="SPARKON 2K26 Two-Day Schedule"
     >
       <div className="max-w-5xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
           <div>
             <p className="font-accent text-2xl sm:text-3xl text-[var(--lime)] leading-none mb-1">
-              8-Hour Sprint Flow
+              December 21 &amp; 22, 2026
             </p>
             <h2 className="font-display text-3xl sm:text-4xl md:text-5xl font-extrabold uppercase tracking-tight text-[var(--fg)]">
               SCHEDULE
@@ -87,11 +86,10 @@ export function ScheduleSection() {
 
           <span className="inline-flex items-center gap-2 self-start sm:self-auto rounded-full border border-[var(--border-lime)] bg-[var(--lime)]/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--lime)]">
             <span className="w-1.5 h-1.5 rounded-full bg-[var(--lime)] animate-pulse" />
-            Will Be Announced Soon
+            Food Stalls Open Both Days
           </span>
         </div>
 
-        {/* 4-Phase Rapid Roadmap with Hairline Draw */}
         <div>
           <div ref={topLineRef} className="h-px w-full bg-[var(--border)]" />
           {SCHEDULE_PHASES.map((item, idx) => (
@@ -102,7 +100,7 @@ export function ScheduleSection() {
                 }}
                 className="py-6 sm:py-7 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-start group hover:bg-[var(--surface)]/50 px-3 -mx-3 rounded-lg transition-colors"
               >
-                <div className="md:col-span-2 flex items-center gap-3">
+                <div className="md:col-span-3 flex items-center gap-3">
                   <span className="font-display text-xl sm:text-2xl font-black text-[var(--lime)]">
                     {item.number}
                   </span>
@@ -112,7 +110,10 @@ export function ScheduleSection() {
                   </span>
                 </div>
 
-                <div className="md:col-span-5">
+                <div className="md:col-span-4">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--lime)] mb-1">
+                    {item.day}
+                  </p>
                   <h3 className="font-display text-base sm:text-lg font-bold text-[var(--fg)] group-hover:text-[var(--lime)] transition-colors">
                     {item.phase}
                   </h3>
@@ -135,8 +136,8 @@ export function ScheduleSection() {
         </div>
 
         <p className="mt-6 text-xs text-[var(--muted)]">
-          Exact check-in timings, meal breaks, and pitch slots will be published
-          here once the event date is locked.
+          Detailed Day-1 round slots and room allocations will be shared with
+          registered participants ahead of December 21.
         </p>
       </div>
     </section>

@@ -10,6 +10,7 @@ import { EVENT, HOSTS, SOCIALS } from "@/lib/data";
 import { useLenis } from "@/components/layout/SmoothScroll";
 import {
   AiSparkPlaceholderLogo,
+  DeptAiDsPlaceholderLogo,
   RotaractPlaceholderLogo,
   SparkonLogoMark,
 } from "@/components/shared/Logos";
@@ -18,12 +19,23 @@ import { SafiiSignature } from "@/components/shared/SafiiSignature";
 const FOOTER_LINKS = [
   { label: "Home", id: "hero", href: "/#hero" },
   { label: "About", id: "about", href: "/#about" },
-  { label: "SDG Tracks", id: "tracks", href: "/#tracks" },
+  { label: "Day 1 Events", id: "events", href: "/#events" },
+  { label: "Day 2 Expo", id: "expo", href: "/#expo" },
   { label: "Schedule", id: "schedule", href: "/#schedule" },
   { label: "Prizes", id: "prizes", href: "/#prizes" },
   { label: "Register", id: "register-page", href: "/register" },
   { label: "FAQs", id: "faqs", href: "/#faqs" },
 ];
+
+function HostLogo({ id }: { id: "rotaract" | "aispark" | "aids" }) {
+  if (id === "rotaract") {
+    return <RotaractPlaceholderLogo className="w-10 h-10 shrink-0" />;
+  }
+  if (id === "aispark") {
+    return <AiSparkPlaceholderLogo className="w-10 h-10 shrink-0" />;
+  }
+  return <DeptAiDsPlaceholderLogo className="w-10 h-10 shrink-0" />;
+}
 
 export function Footer() {
   const pathname = usePathname();
@@ -114,7 +126,7 @@ export function Footer() {
                       {EVENT.name}
                     </p>
                     <p className="text-xs text-[var(--muted)]">
-                      {EVENT.format} &bull; {EVENT.theme}
+                      {EVENT.format} &bull; {EVENT.dateLabel}
                     </p>
                   </div>
                 </div>
@@ -175,20 +187,20 @@ export function Footer() {
               className="md:col-span-6 md:text-right flex flex-col md:items-end justify-between gap-4"
             >
               <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted)] font-medium">
-                Hackathon Organised by
+                Organised By
               </p>
 
               <div className="flex flex-col gap-3 w-full max-w-md">
                 {HOSTS.map((host) => (
                   <div
                     key={host.id}
-                    className="flex items-center gap-3.5 md:flex-row-reverse rounded-xl border border-[var(--border)] bg-[var(--surface-2)]/70 p-3.5 text-left md:text-right"
+                    className={`flex items-center gap-3.5 md:flex-row-reverse rounded-xl border p-3.5 text-left md:text-right ${
+                      host.id === "rotaract"
+                        ? "border-[var(--border-lime)] bg-[var(--surface-2)]"
+                        : "border-[var(--border)] bg-[var(--surface-2)]/70"
+                    }`}
                   >
-                    {host.id === "rotaract" ? (
-                      <RotaractPlaceholderLogo className="w-10 h-10 shrink-0" />
-                    ) : (
-                      <AiSparkPlaceholderLogo className="w-10 h-10 shrink-0" />
-                    )}
+                    <HostLogo id={host.id} />
                     <div className="min-w-0">
                       <p className="text-xs sm:text-sm font-semibold text-[var(--fg)] leading-snug">
                         {host.name}
@@ -205,8 +217,8 @@ export function Footer() {
 
           <div className="mt-8 pt-5 border-t border-[var(--border)] flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[var(--muted)]">
             <span>
-              &copy; 2026 {EVENT.name} &bull; Rotaract Club of KAHE &times; AI
-              Spark
+              &copy; 2026 {EVENT.name} &bull; Rotaract KAHE &times; AI Spark
+              Club &times; Dept. of AI &amp; DS
             </span>
             <SafiiSignature />
           </div>

@@ -1,7 +1,14 @@
-import { REGISTRATION_CONFIG } from "./registration-config";
+import {
+  EVENT_MAP,
+  REGISTRATION_CONFIG,
+  type EventId,
+  type EventSelection,
+  type RegistrationEventCategory,
+} from "./registration-config";
 
 export type YearOfStudy = (typeof REGISTRATION_CONFIG.yearOptions)[number];
 export type RotaractorChoice = "yes" | "no" | "";
+export type PaymentMimeType = "image/jpeg" | "image/png";
 
 export interface PersonInput {
   fullName: string;
@@ -13,7 +20,17 @@ export interface MemberEntry extends PersonInput {
   id: string;
 }
 
+export interface PaymentProofInput {
+  fileName: string;
+  mimeType: PaymentMimeType;
+  base64: string;
+  dataUrl: string;
+  sizeBytes: number;
+}
+
 export interface RegistrationFormData {
+  eventId: EventSelection;
+  expoProjectTitle: string;
   teamName: string;
   isRotaractor: RotaractorChoice;
   rotaractClubName: string;
@@ -22,6 +39,8 @@ export interface RegistrationFormData {
   yearOfStudy: YearOfStudy | "";
   leader: PersonInput;
   members: MemberEntry[];
+  transactionId: string;
+  paymentProof: PaymentProofInput | null;
   consent: boolean;
 }
 
@@ -32,6 +51,10 @@ export interface RegistrationPayload {
   submissionKey: string;
   elapsedMs: number;
   honeypot: string;
+  eventId: EventId;
+  eventName: string;
+  eventCategory: RegistrationEventCategory;
+  expoProjectTitle: string;
   teamName: string;
   rotaractor: "Yes" | "No";
   rotaractClubName: string;
@@ -39,6 +62,14 @@ export interface RegistrationPayload {
   department: string;
   yearOfStudy: YearOfStudy;
   teamSize: number;
+  feePerPerson: number;
+  totalAmountInr: number;
+  transactionId: string;
+  paymentProof: {
+    fileName: string;
+    mimeType: PaymentMimeType;
+    base64: string;
+  };
   leader: PersonInput;
   members: PersonInput[];
   consent: boolean;
@@ -46,6 +77,24 @@ export interface RegistrationPayload {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const INDIAN_PHONE_RE = /^(?:\+91)?([6-9]\d{9})$/;
+const TRANSACTION_ID_RE = /^[A-Za-z0-9\-_/]{6,64}$/;
+
+export function isValidEventId(val: string): val is EventId {
+  return Object.prototype.hasOwnProperty.call(EVENT_MAP, val);
+}
+
+export function getAllowedTeamSizeBounds(
+  eventId: EventSelection
+): { min: number; max: number } {
+  if (isValidEventId(eventId)) {
+    const meta = EVENT_MAP[eventId];
+    return { min: meta.minTeamSize, max: meta.maxTeamSize };
+  }
+  return {
+    min: REGISTRATION_CONFIG.minTeamSize,
+    max: REGISTRATION_CONFIG.maxTeamSize,
+  };
+}
 
 export function normalizeIndianPhone(raw: string): string | null {
   const cleaned = raw.trim().replace(/[\s()-]/g, "");
@@ -61,6 +110,10 @@ export function isValidEmail(raw: string): boolean {
   return EMAIL_RE.test(raw.trim());
 }
 
+export function normalizeTransactionId(raw: string): string {
+  return raw.trim().replace(/\s+/g, "");
+}
+
 export function isMemberFilled(member: PersonInput): boolean {
   return (
     member.fullName.trim().length > 0 ||
@@ -73,22 +126,67 @@ export function createEmptyMember(id: string): MemberEntry {
   return { id, fullName: "", phone: "", email: "" };
 }
 
-function validateName(label: string, raw: string, maxLen = 80): string | undefined {
+function validateName(
+  label: string,
+  raw: string,
+  maxLen = 80
+): string | undefined {
   const trimmed = raw.trim();
   if (!trimmed) return `${label} is required.`;
   if (trimmed.length < 2) return `${label} must be at least 2 characters.`;
-  if (trimmed.length > maxLen) return `${label} must be ${maxLen} characters or less.`;
+  if (trimmed.length > maxLen)
+    return `${label} must be ${maxLen} characters or less.`;
   return undefined;
 }
 
-export function validateRegistrationForm(data: RegistrationFormData): FieldErrors {
+export function validateRegistrationForm(
+  data: RegistrationFormData
+): FieldErrors {
   const errors: FieldErrors = {};
 
+  if (!data.eventId || !isValidEventId(data.eventId)) {
+    errors.eventId =
+      "Please select one event (either a Day 1 competition or the Day 2 Expo).";
+  }
+
+  const isExpo = data.eventId === "expo";
+
+  if (isExpo) {
+    const proj = data.expoProjectTitle.trim();
+    if (!proj) {
+      errors.expoProjectTitle =
+        "Expo project / working model title is required.";
+    } else if (proj.length < 3 || proj.length > 100) {
+      errors.expoProjectTitle =
+        "Project title must be between 3 and 100 characters.";
+    }
+  }
+
+  const bounds = getAllowedTeamSizeBounds(data.eventId);
+  const teamSize = data.members.length + 1;
+
+  if (teamSize < bounds.min || teamSize > bounds.max) {
+    errors.teamSize =
+      bounds.min === bounds.max
+        ? `This event requires ${bounds.min} ${
+            bounds.min === 1 ? "participant (Solo)" : "members"
+          }.`
+        : `This event allows ${bounds.min} to ${bounds.max} participants.`;
+  }
+
   const teamTrimmed = data.teamName.trim();
-  if (!teamTrimmed) {
-    errors.teamName = "Team name is required.";
-  } else if (teamTrimmed.length < 3 || teamTrimmed.length > 40) {
-    errors.teamName = "Team name must be between 3 and 40 characters.";
+  if (teamSize >= 2) {
+    if (!teamTrimmed) {
+      errors.teamName = "Team name is required for teams of 2 or more.";
+    } else if (teamTrimmed.length < 3 || teamTrimmed.length > 40) {
+      errors.teamName = "Team name must be between 3 and 40 characters.";
+    }
+  } else if (
+    teamTrimmed.length > 0 &&
+    (teamTrimmed.length < 3 || teamTrimmed.length > 40)
+  ) {
+    errors.teamName =
+      "If provided, team / alias name must be between 3 and 40 characters.";
   }
 
   if (data.isRotaractor !== "yes" && data.isRotaractor !== "no") {
@@ -100,7 +198,8 @@ export function validateRegistrationForm(data: RegistrationFormData): FieldError
     if (!clubTrimmed) {
       errors.rotaractClubName = "Rotaract club name is required.";
     } else if (clubTrimmed.length < 2 || clubTrimmed.length > 100) {
-      errors.rotaractClubName = "Rotaract club name must be 2 to 100 characters.";
+      errors.rotaractClubName =
+        "Rotaract club name must be 2 to 100 characters.";
     }
   }
 
@@ -117,15 +216,9 @@ export function validateRegistrationForm(data: RegistrationFormData): FieldError
     errors.yearOfStudy = "Please select your year of study.";
   }
 
-  const teamSize = data.members.length + 1;
-  if (
-    teamSize < REGISTRATION_CONFIG.minTeamSize ||
-    teamSize > REGISTRATION_CONFIG.maxTeamSize
-  ) {
-    errors.teamSize = "Team size must be between 2 and 4 members.";
-  }
-
-  const leaderNameErr = validateName("Team leader name", data.leader.fullName);
+  const primaryLabel =
+    teamSize === 1 ? "Participant name" : "Team leader name";
+  const leaderNameErr = validateName(primaryLabel, data.leader.fullName);
   if (leaderNameErr) errors["leader.fullName"] = leaderNameErr;
 
   const leaderPhone = normalizeIndianPhone(data.leader.phone);
@@ -177,7 +270,8 @@ export function validateRegistrationForm(data: RegistrationFormData): FieldError
   for (const keys of emailOwners.values()) {
     if (keys.length > 1) {
       for (const k of keys) {
-        errors[k] = "Duplicate email within the team. Each member needs a unique email.";
+        errors[k] =
+          "Duplicate email within the team. Each member needs a unique email.";
       }
     }
   }
@@ -203,39 +297,53 @@ export function validateRegistrationForm(data: RegistrationFormData): FieldError
     }
   }
 
+  const txnNorm = normalizeTransactionId(data.transactionId);
+  if (!txnNorm) {
+    errors.transactionId = "Transaction ID / UTR number is required.";
+  } else if (!TRANSACTION_ID_RE.test(txnNorm)) {
+    errors.transactionId =
+      "Enter a valid Transaction ID (6–64 letters, numbers, -, _, or /).";
+  }
+
+  if (!data.paymentProof || !data.paymentProof.base64) {
+    errors.paymentProof = "Please upload your payment screenshot (JPG or PNG).";
+  } else if (
+    data.paymentProof.mimeType !== "image/jpeg" &&
+    data.paymentProof.mimeType !== "image/png"
+  ) {
+    errors.paymentProof = "Only JPG or PNG screenshots are allowed.";
+  }
+
   if (!data.consent) {
     errors.consent =
-      "You must confirm all team members agreed to participate and details are accurate.";
+      "You must confirm participant agreement and information accuracy.";
   }
 
   return errors;
 }
 
-export function validateField(
-  fieldKey: string,
-  data: RegistrationFormData
-): string | undefined {
-  const allErrors = validateRegistrationForm(data);
-  return allErrors[fieldKey];
-}
-
 export function getOrderedFieldKeys(memberCount: number): string[] {
   const keys = [
-    "teamName",
-    "isRotaractor",
-    "rotaractClubName",
-    "college",
-    "department",
-    "yearOfStudy",
-    "teamSize",
+    "eventId",
     "leader.fullName",
     "leader.phone",
     "leader.email",
+    "college",
+    "department",
+    "yearOfStudy",
+    "isRotaractor",
+    "rotaractClubName",
+    "teamName",
+    "teamSize",
   ];
   for (let i = 0; i < memberCount; i++) {
-    keys.push(`members.${i}.fullName`, `members.${i}.phone`, `members.${i}.email`);
+    keys.push(
+      `members.${i}.fullName`,
+      `members.${i}.phone`,
+      `members.${i}.email`
+    );
   }
-  keys.push("consent");
+  keys.push("expoProjectTitle", "transactionId", "paymentProof", "consent");
   return keys;
 }
 
@@ -249,21 +357,52 @@ export function buildSubmissionPayload(
   }
 ): RegistrationPayload {
   const isRot = data.isRotaractor === "yes";
+  const eventId: EventId = isValidEventId(data.eventId)
+    ? data.eventId
+    : "hackathon";
+  const eventMeta = EVENT_MAP[eventId];
+  const isExpo = eventId === "expo";
+
+  const teamSize = data.members.length + 1;
+  const rawTeam = data.teamName.trim();
+  const normalizedTeamName =
+    rawTeam || (teamSize === 1 ? `Solo — ${data.leader.fullName.trim()}` : "");
+  const feePerPerson = REGISTRATION_CONFIG.feePerPersonInr;
+
   return {
     token: meta.token,
     submissionKey: meta.submissionKey,
     elapsedMs: meta.elapsedMs,
     honeypot: meta.honeypot,
-    teamName: data.teamName.trim(),
+    eventId,
+    eventName: eventMeta.title,
+    eventCategory: eventMeta.sheetCategory,
+    expoProjectTitle: isExpo ? data.expoProjectTitle.trim() : "",
+    teamName: normalizedTeamName,
     rotaractor: isRot ? "Yes" : "No",
     rotaractClubName: isRot ? data.rotaractClubName.trim() : "",
     college: data.college.trim(),
     department: data.department.trim(),
     yearOfStudy: (data.yearOfStudy || "1st") as YearOfStudy,
-    teamSize: data.members.length + 1,
+    teamSize,
+    feePerPerson,
+    totalAmountInr: teamSize * feePerPerson,
+    transactionId: normalizeTransactionId(data.transactionId),
+    paymentProof: data.paymentProof
+      ? {
+          fileName: data.paymentProof.fileName,
+          mimeType: data.paymentProof.mimeType,
+          base64: data.paymentProof.base64,
+        }
+      : {
+          fileName: "",
+          mimeType: "image/jpeg",
+          base64: "",
+        },
     leader: {
       fullName: data.leader.fullName.trim(),
-      phone: normalizeIndianPhone(data.leader.phone) ?? data.leader.phone.trim(),
+      phone:
+        normalizeIndianPhone(data.leader.phone) ?? data.leader.phone.trim(),
       email: normalizeEmail(data.leader.email),
     },
     members: data.members.map((m) => ({

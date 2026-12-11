@@ -32,7 +32,7 @@ export function SparkonLogoMark({
   );
 }
 
-/* Custom isometric 3D-styled rounded cube centerpiece matching refrence_1.webp */
+/* Custom isometric 3D-styled rounded cube centerpiece for SPARKON 2K26 */
 export function HeroSparkonCube({
   className = "w-44 h-44 sm:w-52 sm:h-52",
   ...props
@@ -44,7 +44,7 @@ export function HeroSparkonCube({
       xmlns="http://www.w3.org/2000/svg"
       className={className}
       role="img"
-      aria-label="Sparkon 8-Hour SDG Hackathon Isometric Cube"
+      aria-label="SPARKON 2K26 Inter-College Events and Expo Isometric Cube"
       {...props}
     >
       <defs>
@@ -71,17 +71,14 @@ export function HeroSparkonCube({
       <ellipse cx="130" cy="228" rx="86" ry="20" fill="url(#cubeFloorGlow)" />
 
       {/* Outer beveled isometric shell */}
-      {/* Top face */}
       <path
         d="M130 28L216 77C220 79.3 220 84.7 216 87L130 136L44 87C40 84.7 40 79.3 44 77L130 28Z"
         fill="url(#topFace)"
       />
-      {/* Left face */}
       <path
         d="M42 82L130 132V226L46 178C43.5 176.5 42 173.8 42 171V82Z"
         fill="url(#leftFace)"
       />
-      {/* Right face */}
       <path
         d="M218 82L130 132V226L214 178C216.5 176.5 218 173.8 218 171V82Z"
         fill="url(#rightFace)"
@@ -96,7 +93,7 @@ export function HeroSparkonCube({
         strokeLinejoin="round"
       />
 
-      {/* Top recessed dark circular sprint medallion */}
+      {/* Top recessed dark circular medallion */}
       <ellipse cx="130" cy="82" rx="44" ry="25" fill="#171717" stroke="#2D2D2A" strokeWidth="2" />
       <path
         d="M107 79C113 69 131 66 146 72"
@@ -113,14 +110,14 @@ export function HeroSparkonCube({
       />
       <text
         x="130"
-        y="90"
+        y="89"
         textAnchor="middle"
         fill="#F4F4F0"
-        fontSize="16"
+        fontSize="13"
         fontWeight="800"
         fontFamily="var(--font-display), sans-serif"
       >
-        8H
+        2K26
       </text>
 
       {/* Left face dark code screen + neon-lime </> */}
@@ -138,7 +135,7 @@ export function HeroSparkonCube({
         strokeLinejoin="round"
       />
 
-      {/* Right face dark SDG/Sparkon badge */}
+      {/* Right face dark Sparkon badge */}
       <path
         d="M142 139L206 103V168L142 204V139Z"
         fill="#171717"
@@ -225,6 +222,45 @@ export function AiSparkPlaceholderLogo({
         strokeLinejoin="round"
       />
       <circle cx="24" cy="24" r="2.5" fill="#F4F4F0" />
+    </svg>
+  );
+}
+
+/* Replace with <Image src="/assets/kahe-aids-logo.png" ... /> once department logo is provided */
+export function DeptAiDsPlaceholderLogo({
+  className = "w-11 h-11",
+  ...props
+}: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      viewBox="0 0 48 48"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+      {...props}
+    >
+      <rect
+        x="2"
+        y="2"
+        width="44"
+        height="44"
+        rx="10"
+        fill="#202020"
+        stroke="rgba(255,255,255,0.14)"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M15 31L21 17L27 27L33 17"
+        stroke="#C8FF2E"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="15" cy="31" r="2.2" fill="#F4F4F0" />
+      <circle cx="21" cy="17" r="2.2" fill="#C8FF2E" />
+      <circle cx="27" cy="27" r="2.2" fill="#F4F4F0" />
+      <circle cx="33" cy="17" r="2.2" fill="#C8FF2E" />
     </svg>
   );
 }

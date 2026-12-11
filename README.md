@@ -1,8 +1,25 @@
-# Sparkon Hackathon
+# SPARKON 2K26
 
-Official web application and Google Sheets registration backend for **Sparkon** (14 December 2026 at Karpagam Academy of Higher Education, Coimbatore — Theme: UN Sustainable Development Goals).
+Official web application and Google Sheets common registration system for **SPARKON 2K26** — Two-Day Inter-College Events & Student Innovation Expo (**December 21 & 22, 2026** at Karpagam Academy of Higher Education, Coimbatore).
 
-Jointly hosted by the **Rotaract Club of Karpagam Academy of Higher Education** and **AI Spark**.
+Jointly organised by the **Rotaract Club of Karpagam Academy of Higher Education**, **AI Spark Club**, and the **Department of AI & Data Science**.
+
+---
+
+## Events Overview
+
+- **Day 1 — Technical Events (Dec 21, 2026):**
+  - **Datathon** (`1–4` members, 4 hrs, SQL/Power BI/Excel/Python, laptop mandatory)
+  - **AI Quiz (AIQ)** (`1–2` members, 30m prelims + Top-5 buzzer final)
+  - **Hackathon** (`1–4` members, 3 hrs, open problem statement, working prototype)
+- **Day 1 — Non-Technical Events (Dec 21, 2026):**
+  - **E-Sports** (`2` members)
+  - **Video Creation — Reel-Making** (`1` member solo, 3 hrs, 30–60s animated video only)
+  - **Debate Competition** (`1` member solo, AI-centred debate)
+- **Day 2 — Student Innovation & Development Expo (Dec 22, 2026 | 9:00 AM – 3:00 PM):**
+  - `1–4` members, single project per slot.
+  - **Participation Rule:** The Day-2 Expo counts as an event alongside the 6 Day-1 competitions. Each participant chooses **only 1 of the 7 events** (either one Day-1 competition or the Day-2 Expo).
+- **Food Stalls:** Available on campus both days.
 
 ---
 
@@ -14,7 +31,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open `http://localhost:3000` for the landing page and `http://localhost:3000/register` for team registration.
+Open `http://localhost:3000` for the main site and `http://localhost:3000/register` for the common registration portal.
 
 ### Environment Variables
 
@@ -24,97 +41,73 @@ Listed in [`.env.example`](.env.example):
 | --- | --- | --- |
 | `NEXT_PUBLIC_REGISTRATION_SCRIPT_URL` | Deployed Google Apps Script Web App URL (ending in `/exec`) | Yes (for live `/register`) |
 | `NEXT_PUBLIC_REGISTRATION_TOKEN` | Shared token matching `SHARED_TOKEN` in Apps Script Script Properties | Yes |
-| `NEXT_PUBLIC_REGISTRATION_CAPACITY_FALLBACK` | Display fallback (`30`) if the live `doGet` status check cannot be reached | No (defaults to `30`) |
+| `NEXT_PUBLIC_PAYMENT_LINK_URL` | Temporary/final payment link opened on the Payment step | No (defaults to temporary placeholder) |
+| `NEXT_PUBLIC_REGISTRATION_CAPACITY_FALLBACK` | Fallback numeric capacity (`200`) | No |
 
 > **Important:** Never commit `.env.local` or hardcode tokens inside source files.
 
 ---
 
-## 2. Google Sheets & Apps Script Setup (`/apps-script/Code.gs`)
+## 2. Google Sheets, Drive Proofs & Apps Script Setup (`/apps-script/Code.gs`)
 
-### Step 1: Create the Google Sheet
-1. Go to [Google Sheets](https://sheets.google.com) and create a new spreadsheet (e.g., `Sparkon 2026 Registrations`).
-2. Leave it blank — the script automatically creates the `Registrations` tab, writes the 24 header columns, and freezes Row 1 on first request.
+### Fee & Payment Proof Flow
+- Registration fee is **₹100 per person** (`teamSize × 100`, recomputed server-side in `Code.gs`).
+- Participants enter their **Transaction ID / UTR** and upload a **JPG or PNG** payment screenshot (compressed in-browser if large).
+- `Code.gs` checks for duplicate Transaction IDs, saves each screenshot to a Google Drive folder (`SPARKON_2K26_Payment_Proofs` by default, or `PAYMENT_FOLDER_ID` if set), and writes a clickable Drive link into the `Payment Proof` column.
 
-### Step 2: Paste the Script
-1. In the spreadsheet menu, click **Extensions → Apps Script**.
-2. Delete any boilerplate in `Code.gs`.
-3. Copy the entire contents of [`apps-script/Code.gs`](apps-script/Code.gs) and paste it into `Code.gs`.
-4. Save (`Ctrl+S` / `Cmd+S`).
+### Sheet Layout (Master + Event-Wise Tabs, 29 Columns Each)
+- **Master tab (`Registrations`):** Stores every registration for sequential `SPK-0001` IDs, capacity checks, and duplicate email / Transaction ID checks.
+- **Event-wise tabs (auto-created in the same Google Sheet):** `Datathon`, `AI Quiz`, `Hackathon`, `E-Sports`, `Reel-Making`, `Debate`, and `Student Expo` each automatically receive a copy of their registrations with frozen headers.
 
-### Step 3: Set Script Properties
-1. In the Apps Script editor, open **Project Settings** (gear icon in the left sidebar).
-2. Scroll to **Script Properties** → **Add script property** and configure:
-   - `SHARED_TOKEN` *(required)*: Choose a random non-guessable string (e.g., `spk-2026-x9k4m2p8`). Put the **exact same value** in `NEXT_PUBLIC_REGISTRATION_TOKEN` in `.env.local` (and in your hosting provider's environment variables).
-   - `CAPACITY` *(optional)*: `30` (defaults to `30` if omitted).
-   - `DEADLINE_IST` *(optional)*: `2026-12-12T23:59:59+05:30` (defaults to 12 December 2026, 23:59:59 IST).
-   - `SHEET_NAME` *(optional)*: `Registrations`.
-   - `SPREADSHEET_ID` *(optional)*: Only needed if you created a standalone Apps Script project rather than opening **Extensions → Apps Script** from inside the Sheet.
+Columns: `Timestamp (IST)`, `Registration ID` (`SPK-0001`), `Event Category`, `Event Name`, `Expo Project Title`, `Team Name`, `Rotaractor`, `Rotaract Club`, `College`, `Department`, `Year`, `Team Size`, `Leader Name`, `Leader Phone`, `Leader Email`, `Member 2 Name`, `Member 2 Phone`, `Member 2 Email`, `Member 3 Name`, `Member 3 Phone`, `Member 3 Email`, `Member 4 Name`, `Member 4 Phone`, `Member 4 Email`, `Amount (INR)`, `Payment Status` (`Pending Verification`), `Payment Reference`, `Payment Proof`, `Notes`.
 
-### Step 4: Deploy as a Web App
-1. Click **Deploy → New deployment**.
-2. Click the gear icon next to **Select type** and choose **Web app**.
-3. Set:
-   - **Description**: `Sparkon Registration v1`
-   - **Execute as**: **Me**
-   - **Who has access**: **Anyone**
-4. Click **Deploy**.
-5. Authorize the script when prompted (review permissions for Google Sheets and `MailApp` email sending).
-6. Copy the **Web app URL** (it ends in `/exec`) and set it as `NEXT_PUBLIC_REGISTRATION_SCRIPT_URL` in `.env.local`.
+*(If your Sheet has older rows from a previous layout, clear the `Registrations` tab before switching to the new `Code.gs` so Row 1 updates to the 29-column header.)*
+
+### Step-by-Step Setup
+1. Open your Google Sheet → **Extensions → Apps Script**.
+2. Replace everything in `Code.gs` with the contents of [`apps-script/Code.gs`](apps-script/Code.gs) and save.
+3. Open **Project Settings → Script Properties** and ensure:
+   - `SHARED_TOKEN` *(required)*: matches `NEXT_PUBLIC_REGISTRATION_TOKEN`.
+   - `PAYMENT_FOLDER_ID` *(optional)*: Google Drive folder ID for uploaded screenshots (auto-creates `SPARKON_2K26_Payment_Proofs` if omitted).
+   - `CAPACITY` *(optional)*: defaults to `200`.
+   - `DEADLINE_IST` *(optional)*: defaults to `2026-12-19T23:59:59+05:30`.
+   - `REGISTRATION_OPEN` *(optional)*: set to `false` anytime to close registrations manually.
+4. Click **Deploy → New deployment** (first time) with **Execute as: Me** and **Who has access: Anyone** (accept the one-time Google Drive permission prompt so screenshots can be saved), then copy the `/exec` URL into `.env.local` and your Cloudflare build variables.
 
 ---
 
 ## 3. How to Redeploy After Editing `Code.gs`
 
-**Critical Apps Script behavior:** Saving edits in the Apps Script editor does **not** update the live `/exec` Web App URL! The `/exec` endpoint always serves the pinned deployment version.
-
-Whenever you modify `Code.gs`:
+Saving edits in Apps Script does **not** update the live `/exec` Web App URL. Whenever you update `Code.gs`:
 1. Click **Deploy → Manage deployments**.
-2. Click the **Edit** (pencil) icon on your active Web App deployment.
-3. Under **Version**, select **New version** (do not leave the old version selected).
-4. Click **Deploy**.
-
-The Web App `/exec` URL stays the same, so you do not need to update `.env.local` unless you accidentally create a brand-new deployment instead of editing the existing one.
+2. Click **Edit** (pencil icon) on your active deployment.
+3. Under **Version**, select **New version**.
+4. Click **Deploy** (and approve the Drive permission prompt if this is your first deployment with payment proof uploads).
 
 ---
 
-## 4. Changing Capacity or Deadline
+## 4. Manual Close, Capacity & Deadline
 
-You can update capacity or deadline in **two ways**:
-
-1. **Instant update (no redeploy needed):**
-   Open Apps Script **Project Settings → Script Properties** and update:
-   - `REGISTRATION_OPEN` (set to `false` to manually close registrations immediately at any time; remove or set to `true` to reopen)
-   - `CAPACITY` (e.g. `40`, or temporarily set it to the current registration count to trigger the Full state)
-   - `DEADLINE_IST` (e.g. `2026-12-12T23:59:59+05:30`, or a past ISO timestamp like `2026-01-01T00:00:00+05:30` to close by deadline)
-   Script Property changes take effect immediately on the next `doGet` / `doPost` call.
-2. **Code default update:**
-   Edit `DEFAULT_CAPACITY` or `DEFAULT_DEADLINE_IST` at the top of [`apps-script/Code.gs`](apps-script/Code.gs), then **redeploy as a New version** (Section 3).
-
-Deadlines are explicitly computed in **`Asia/Kolkata` (IST)** inside `Code.gs`, independent of the Apps Script server's default timezone.
+Update Script Properties in Apps Script **Project Settings** (takes effect immediately with no redeploy):
+- `REGISTRATION_OPEN` = `false` → closes `/register` immediately (`true` reopens it).
+- `CAPACITY` → max total registrations (`200` default).
+- `DEADLINE_IST` → evaluated explicitly in `Asia/Kolkata` (`2026-12-19T23:59:59+05:30` default).
 
 ---
 
 ## 5. Security, CORS & Email Quota Notes
 
-- **Shared token (`SHARED_TOKEN`):** Because `NEXT_PUBLIC_REGISTRATION_TOKEN` is exposed in client-side JavaScript, it is **not real security** — anyone inspecting network traffic or the JS bundle can read it. Treat it strictly as a lightweight speed bump against casual automated spam, alongside the hidden honeypot field and 3-second minimum dwell check.
-- **CORS & `text/plain;charset=utf-8`:** Google Apps Script Web Apps do not handle `OPTIONS` CORS preflight requests. The frontend deliberately sends `POST` requests with `Content-Type: text/plain;charset=utf-8` and a JSON string body (a CORS-safelisted simple request) instead of `application/json`.
-- **Concurrency & Idempotent Retries:** `doPost` uses `LockService.getScriptLock()` (`waitLock(15000)`) around the check-then-write sequence so simultaneous requests cannot exceed `CAPACITY`, create duplicate `SPK-XXXX` IDs, or bypass team/leader uniqueness checks. Each client submission attempt includes a `submissionKey` stored in the `Notes` column (`idempotency:<key>`), so retrying a timed-out or slow request returns the already-saved registration instead of failing or creating a duplicate.
-- **`MailApp` Daily Quota:** Confirmation emails to the team leader are sent via `MailApp.sendEmail`, which has Google daily recipient quotas (~100/day on consumer `@gmail.com` accounts, ~1,500/day on Google Workspace). Email sending is wrapped in `try/catch` so hitting a quota or transient mail error **never** causes a valid team registration to fail.
+- **`SHARED_TOKEN`:** `NEXT_PUBLIC_REGISTRATION_TOKEN` ships in client JS, so it acts only as a lightweight speed bump alongside the honeypot and 3-second dwell check.
+- **CORS:** `POST` uses `Content-Type: text/plain;charset=utf-8` so Google Apps Script does not reject browser preflight `OPTIONS` requests.
+- **Concurrency & Retries:** `LockService.getScriptLock()` (`waitLock(15000)`) protects ID generation, capacity checks, and duplicate Day-1/Expo checks; `submissionKey` in `Notes` makes network retries idempotent.
+- **`MailApp` Daily Quota:** Confirmation emails are wrapped in `try/catch` so hitting Google's daily quota (~100/day consumer Gmail, ~1,500/day Workspace) never fails a registration.
 
 ---
 
-## 6. Verification & Automated Test Suite
-
-Run the automated registration verification suite (exercises form validation rules and executes `apps-script/Code.gs` inside a sandbox with sheet + lock + timezone + `MailApp` simulation):
+## 6. Verification
 
 ```bash
 node scripts/test-registration.mjs
-```
-
-Standard project checks:
-
-```bash
 npm run lint
 npx tsc --noEmit
 npm run build
