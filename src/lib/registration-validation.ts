@@ -3,6 +3,7 @@ import {
   REGISTRATION_CONFIG,
   type EventId,
   type EventSelection,
+  type PaymentMode,
   type RegistrationEventCategory,
 } from "./registration-config";
 
@@ -47,6 +48,8 @@ export interface RegistrationFormData {
 export type FieldErrors = Record<string, string>;
 
 export interface RegistrationPayload {
+  action: "register";
+  paymentMode: PaymentMode;
   token: string;
   submissionKey: string;
   elapsedMs: number;
@@ -69,15 +72,38 @@ export interface RegistrationPayload {
     fileName: string;
     mimeType: PaymentMimeType;
     base64: string;
-  };
+  } | null;
   leader: PersonInput;
   members: PersonInput[];
   consent: boolean;
 }
 
+export interface PaymentConfirmFormData {
+  registrationId: string;
+  leaderEmail: string;
+  transactionId: string;
+  paymentProof: PaymentProofInput | null;
+}
+
+export interface PaymentConfirmPayload {
+  action: "confirm_payment";
+  token: string;
+  elapsedMs: number;
+  honeypot: string;
+  registrationId: string;
+  leaderEmail: string;
+  transactionId: string;
+  paymentProof: {
+    fileName: string;
+    mimeType: PaymentMimeType;
+    base64: string;
+  };
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const INDIAN_PHONE_RE = /^(?:\+91)?([6-9]\d{9})$/;
 const TRANSACTION_ID_RE = /^[A-Za-z0-9\-_/]{6,64}$/;
+const REGISTRATION_ID_RE = /^SPK-\d{4,}$/i;
 
 export function isValidEventId(val: string): val is EventId {
   return Object.prototype.hasOwnProperty.call(EVENT_MAP, val);
@@ -114,6 +140,10 @@ export function normalizeTransactionId(raw: string): string {
   return raw.trim().replace(/\s+/g, "");
 }
 
+export function normalizeRegistrationId(raw: string): string {
+  return raw.trim().toUpperCase();
+}
+
 export function isMemberFilled(member: PersonInput): boolean {
   return (
     member.fullName.trim().length > 0 ||
@@ -139,10 +169,38 @@ function validateName(
   return undefined;
 }
 
-export function validateRegistrationForm(
-  data: RegistrationFormData
+function validatePaymentFields(
+  transactionId: string,
+  paymentProof: PaymentProofInput | null
 ): FieldErrors {
   const errors: FieldErrors = {};
+  const txnNorm = normalizeTransactionId(transactionId);
+  if (!txnNorm) {
+    errors.transactionId = "Transaction ID / UTR number is required.";
+  } else if (!TRANSACTION_ID_RE.test(txnNorm)) {
+    errors.transactionId =
+      "Enter a valid Transaction ID (6–64 letters, numbers, -, _, or /).";
+  }
+
+  if (!paymentProof || !paymentProof.base64) {
+    errors.paymentProof = "Please upload your payment screenshot (JPG or PNG).";
+  } else if (
+    paymentProof.mimeType !== "image/jpeg" &&
+    paymentProof.mimeType !== "image/png"
+  ) {
+    errors.paymentProof = "Only JPG or PNG screenshots are allowed.";
+  }
+
+  return errors;
+}
+
+export function validateRegistrationForm(
+  data: RegistrationFormData,
+  options?: { requirePayment?: boolean }
+): FieldErrors {
+  const errors: FieldErrors = {};
+  const requirePayment =
+    options?.requirePayment ?? REGISTRATION_CONFIG.paymentMode === "required";
 
   if (!data.eventId || !isValidEventId(data.eventId)) {
     errors.eventId =
@@ -297,27 +355,48 @@ export function validateRegistrationForm(
     }
   }
 
-  const txnNorm = normalizeTransactionId(data.transactionId);
-  if (!txnNorm) {
-    errors.transactionId = "Transaction ID / UTR number is required.";
-  } else if (!TRANSACTION_ID_RE.test(txnNorm)) {
-    errors.transactionId =
-      "Enter a valid Transaction ID (6–64 letters, numbers, -, _, or /).";
-  }
+  const hasPartialPayment =
+    normalizeTransactionId(data.transactionId).length > 0 ||
+    data.paymentProof !== null;
 
-  if (!data.paymentProof || !data.paymentProof.base64) {
-    errors.paymentProof = "Please upload your payment screenshot (JPG or PNG).";
-  } else if (
-    data.paymentProof.mimeType !== "image/jpeg" &&
-    data.paymentProof.mimeType !== "image/png"
-  ) {
-    errors.paymentProof = "Only JPG or PNG screenshots are allowed.";
+  if (requirePayment || hasPartialPayment) {
+    Object.assign(
+      errors,
+      validatePaymentFields(data.transactionId, data.paymentProof)
+    );
   }
 
   if (!data.consent) {
     errors.consent =
       "You must confirm participant agreement and information accuracy.";
   }
+
+  return errors;
+}
+
+export function validatePaymentConfirmForm(
+  data: PaymentConfirmFormData
+): FieldErrors {
+  const errors: FieldErrors = {};
+
+  const regId = normalizeRegistrationId(data.registrationId);
+  if (!regId) {
+    errors.registrationId = "Registration ID is required (e.g. SPK-0001).";
+  } else if (!REGISTRATION_ID_RE.test(regId)) {
+    errors.registrationId =
+      "Enter a valid Registration ID like SPK-0001 from your confirmation.";
+  }
+
+  if (!data.leaderEmail.trim()) {
+    errors.leaderEmail = "Registered email address is required.";
+  } else if (!isValidEmail(data.leaderEmail)) {
+    errors.leaderEmail = "Enter a valid email address.";
+  }
+
+  Object.assign(
+    errors,
+    validatePaymentFields(data.transactionId, data.paymentProof)
+  );
 
   return errors;
 }
@@ -354,8 +433,11 @@ export function buildSubmissionPayload(
     submissionKey: string;
     elapsedMs: number;
     honeypot: string;
-  }
+  },
+  options?: { requirePayment?: boolean }
 ): RegistrationPayload {
+  const requirePayment =
+    options?.requirePayment ?? REGISTRATION_CONFIG.paymentMode === "required";
   const isRot = data.isRotaractor === "yes";
   const eventId: EventId = isValidEventId(data.eventId)
     ? data.eventId
@@ -369,7 +451,11 @@ export function buildSubmissionPayload(
     rawTeam || (teamSize === 1 ? `Solo — ${data.leader.fullName.trim()}` : "");
   const feePerPerson = REGISTRATION_CONFIG.feePerPersonInr;
 
+  const includePayment = requirePayment || data.paymentProof !== null;
+
   return {
+    action: "register",
+    paymentMode: requirePayment ? "required" : "deferred",
     token: meta.token,
     submissionKey: meta.submissionKey,
     elapsedMs: meta.elapsedMs,
@@ -387,18 +473,17 @@ export function buildSubmissionPayload(
     teamSize,
     feePerPerson,
     totalAmountInr: teamSize * feePerPerson,
-    transactionId: normalizeTransactionId(data.transactionId),
-    paymentProof: data.paymentProof
-      ? {
-          fileName: data.paymentProof.fileName,
-          mimeType: data.paymentProof.mimeType,
-          base64: data.paymentProof.base64,
-        }
-      : {
-          fileName: "",
-          mimeType: "image/jpeg",
-          base64: "",
-        },
+    transactionId: includePayment
+      ? normalizeTransactionId(data.transactionId)
+      : "",
+    paymentProof:
+      includePayment && data.paymentProof
+        ? {
+            fileName: data.paymentProof.fileName,
+            mimeType: data.paymentProof.mimeType,
+            base64: data.paymentProof.base64,
+          }
+        : null,
     leader: {
       fullName: data.leader.fullName.trim(),
       phone:
@@ -411,5 +496,35 @@ export function buildSubmissionPayload(
       email: normalizeEmail(m.email),
     })),
     consent: Boolean(data.consent),
+  };
+}
+
+export function buildPaymentConfirmPayload(
+  data: PaymentConfirmFormData,
+  meta: {
+    token: string;
+    elapsedMs: number;
+    honeypot: string;
+  }
+): PaymentConfirmPayload {
+  return {
+    action: "confirm_payment",
+    token: meta.token,
+    elapsedMs: meta.elapsedMs,
+    honeypot: meta.honeypot,
+    registrationId: normalizeRegistrationId(data.registrationId),
+    leaderEmail: normalizeEmail(data.leaderEmail),
+    transactionId: normalizeTransactionId(data.transactionId),
+    paymentProof: data.paymentProof
+      ? {
+          fileName: data.paymentProof.fileName,
+          mimeType: data.paymentProof.mimeType,
+          base64: data.paymentProof.base64,
+        }
+      : {
+          fileName: "",
+          mimeType: "image/jpeg",
+          base64: "",
+        },
   };
 }

@@ -9,17 +9,17 @@ Jointly organised by the **Rotaract Club of Karpagam Academy of Higher Education
 ## Events Overview
 
 - **Day 1 — Technical Events (Dec 21, 2026):**
-  - **Datathon** (`1–4` members, 4 hrs, SQL/Power BI/Excel/Python, laptop mandatory)
-  - **AI Quiz (AIQ)** (`1–2` members, 30m prelims + Top-5 buzzer final)
-  - **Hackathon** (`1–4` members, 3 hrs, open problem statement, working prototype)
+  - **Datathon** (`1–4` members, 3 hrs build 10:15 AM–1:15 PM, SQL/Power BI Windows/Excel/Python, laptop mandatory)
+  - **AI Quiz (AIQ)** (Individual `1` member only, Day 1 3:00 PM MCQ prelims + Day 2 11:00 AM Top-5 buzzer final, devices banned)
+  - **Hackathon** (`2–4` members, 7 hrs build 10:15 AM–5:15 PM, 6 sealed SDG problem statements at start)
 - **Day 1 — Non-Technical Events (Dec 21, 2026):**
-  - **E-Sports** (`2` members)
-  - **Video Creation — Reel-Making** (`1` member solo, 3 hrs, 30–60s animated video only)
-  - **Debate Competition** (`1` member solo, AI-centred debate)
-- **Day 2 — Student Innovation & Development Expo (Dec 22, 2026 | 9:00 AM – 3:00 PM):**
-  - `1–4` members, single project per slot.
-  - **Participation Rule:** The Day-2 Expo counts as an event alongside the 6 Day-1 competitions. Each participant chooses **only 1 of the 7 events** (either one Day-1 competition or the Day-2 Expo).
-- **Food Stalls:** Available on campus both days.
+  - **E-Sports: Free Fire MAX** (`4` players + `1` optional substitute = `4–5` members, Clash Squad 4v4 knockout)
+  - **Video Creation** (`1–3` members, 3 hrs, 30–60s animated MP4 on *AI in Everyday Life*, no realistic AI video/voice clones)
+  - **AI Debate** (`2` members fixed, Prop vs Opp knockout, devices banned)
+- **Day 2 — Project Expo (Dec 22, 2026 | 9:00 AM – 12:00 PM, Setup 8:00–8:45 AM):**
+  - `1–5` members, existing project per stall.
+  - **Participation Rule:** Each participant enters **only 1 of the 7 events** (even if schedules do not overlap).
+- **Food Stalls & Official Rulebook:** Food stalls open both days; Official Rulebook PDF served at `/SPARKON_2K26_Rulebook_Revised.pdf`.
 
 ---
 
@@ -41,7 +41,8 @@ Listed in [`.env.example`](.env.example):
 | --- | --- | --- |
 | `NEXT_PUBLIC_REGISTRATION_SCRIPT_URL` | Deployed Google Apps Script Web App URL (ending in `/exec`) | Yes (for live `/register`) |
 | `NEXT_PUBLIC_REGISTRATION_TOKEN` | Shared token matching `SHARED_TOKEN` in Apps Script Script Properties | Yes |
-| `NEXT_PUBLIC_PAYMENT_LINK_URL` | Temporary/final payment link opened on the Payment step | No (defaults to temporary placeholder) |
+| `NEXT_PUBLIC_PAYMENT_MODE` | `"deferred"` (default: register now, pay later via `/confirm-payment`) or `"required"` (pay inside `/register`) | No (`deferred`) |
+| `NEXT_PUBLIC_PAYMENT_LINK_URL` | Temporary/final payment link opened on the Payment step & `/confirm-payment` | No |
 | `NEXT_PUBLIC_REGISTRATION_CAPACITY_FALLBACK` | Fallback numeric capacity (`200`) | No |
 
 > **Important:** Never commit `.env.local` or hardcode tokens inside source files.
@@ -50,24 +51,27 @@ Listed in [`.env.example`](.env.example):
 
 ## 2. Google Sheets, Drive Proofs & Apps Script Setup (`/apps-script/Code.gs`)
 
-### Fee & Payment Proof Flow
+### Fee & Two-Phase Payment Flow
 - Registration fee is **₹100 per person** (`teamSize × 100`, recomputed server-side in `Code.gs`).
-- Participants enter their **Transaction ID / UTR** and upload a **JPG or PNG** payment screenshot (compressed in-browser if large).
-- `Code.gs` checks for duplicate Transaction IDs, saves each screenshot to a Google Drive folder (`SPARKON_2K26_Payment_Proofs` by default, or `PAYMENT_FOLDER_ID` if set), and writes a clickable Drive link into the `Payment Proof` column.
+- **Phase 1 (`PAYMENT_MODE=deferred`, default):** Participants register immediately without payment proof and receive `SPK-0001` with `Payment Status = "Awaiting Payment"`.
+- **Phase 2 (when college payment link arrives):**
+  1. Set `NEXT_PUBLIC_PAYMENT_MODE=required` and `NEXT_PUBLIC_PAYMENT_LINK_URL=<final-url>` in Cloudflare (and optionally `PAYMENT_REQUIRED=true` in Apps Script Script Properties) so new registrations pay directly inside `/register`.
+  2. Share **`/confirm-payment`** (supports `?id=SPK-0001&email=...`) with already-registered teams so they can enter their **Transaction ID / UTR** and upload their **JPG or PNG** screenshot — `Code.gs` updates both `Registrations` and their event tab to `"Pending Verification"` and saves the screenshot in Google Drive (`SPARKON_2K26_Payment_Proofs` by default, or `PAYMENT_FOLDER_ID` if set).
 
-### Sheet Layout (Master + Event-Wise Tabs, 29 Columns Each)
+### Sheet Layout (Master + Event-Wise Tabs, 32 Columns Each)
 - **Master tab (`Registrations`):** Stores every registration for sequential `SPK-0001` IDs, capacity checks, and duplicate email / Transaction ID checks.
 - **Event-wise tabs (auto-created in the same Google Sheet):** `Datathon`, `AI Quiz`, `Hackathon`, `E-Sports`, `Reel-Making`, `Debate`, and `Student Expo` each automatically receive a copy of their registrations with frozen headers.
 
-Columns: `Timestamp (IST)`, `Registration ID` (`SPK-0001`), `Event Category`, `Event Name`, `Expo Project Title`, `Team Name`, `Rotaractor`, `Rotaract Club`, `College`, `Department`, `Year`, `Team Size`, `Leader Name`, `Leader Phone`, `Leader Email`, `Member 2 Name`, `Member 2 Phone`, `Member 2 Email`, `Member 3 Name`, `Member 3 Phone`, `Member 3 Email`, `Member 4 Name`, `Member 4 Phone`, `Member 4 Email`, `Amount (INR)`, `Payment Status` (`Pending Verification`), `Payment Reference`, `Payment Proof`, `Notes`.
+Columns: `Timestamp (IST)`, `Registration ID` (`SPK-0001`), `Event Category`, `Event Name`, `Expo Project Title`, `Team Name`, `Rotaractor`, `Rotaract Club`, `College`, `Department`, `Year`, `Team Size`, `Leader Name`, `Leader Phone`, `Leader Email`, `Member 2..5 (Name, Phone, Email)`, `Amount (INR)`, `Payment Status`, `Payment Reference`, `Payment Proof`, `Notes`.
 
-*(If your Sheet has older rows from a previous layout, clear the `Registrations` tab before switching to the new `Code.gs` so Row 1 updates to the 29-column header.)*
+*(If your Sheet has older rows from a previous layout, clear the `Registrations` tab before switching to the new `Code.gs` so Row 1 updates to the 32-column header.)*
 
 ### Step-by-Step Setup
 1. Open your Google Sheet → **Extensions → Apps Script**.
 2. Replace everything in `Code.gs` with the contents of [`apps-script/Code.gs`](apps-script/Code.gs) and save.
 3. Open **Project Settings → Script Properties** and ensure:
    - `SHARED_TOKEN` *(required)*: matches `NEXT_PUBLIC_REGISTRATION_TOKEN`.
+   - `PAYMENT_REQUIRED` *(optional)*: `"false"` *(default, allows register-now-pay-later)* or `"true"` *(requires payment proof at registration)*.
    - `PAYMENT_FOLDER_ID` *(optional)*: Google Drive folder ID for uploaded screenshots (auto-creates `SPARKON_2K26_Payment_Proofs` if omitted).
    - `CAPACITY` *(optional)*: defaults to `200`.
    - `DEADLINE_IST` *(optional)*: defaults to `2026-12-19T23:59:59+05:30`.

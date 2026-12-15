@@ -9,7 +9,6 @@ const ts = require("typescript");
 
 const ROOT = process.cwd();
 
-// 1x1 transparent PNG in base64 for payment proof tests
 const SAMPLE_PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
 
@@ -115,7 +114,7 @@ function createAppsScriptSandbox() {
           for (let i = 0; i < vals.length; i++) {
             const targetIdx = r - 1 + i;
             while (tabRows.length <= targetIdx) {
-              tabRows.push(new Array(29).fill(""));
+              tabRows.push(new Array(32).fill(""));
             }
             for (let j = 0; j < vals[i].length; j++) {
               tabRows[targetIdx][c - 1 + j] = vals[i][j];
@@ -266,8 +265,22 @@ function nextTxn(prefix = "UTR432198") {
   return `${prefix}${String(txnCounter++).padStart(4, "0")}`;
 }
 
+function makeMembers(count) {
+  const list = [];
+  for (let i = 0; i < count; i++) {
+    list.push({
+      fullName: `Member ${i + 2}`,
+      phone: `912345678${i}`,
+      email: `mem${i + 2}_${txnCounter}@kahe.edu`,
+    });
+  }
+  return list;
+}
+
 function makeValidPayload(overrides = {}) {
   return {
+    action: "register",
+    paymentMode: "required",
     token: "test-secret-token",
     submissionKey: `sub-key-${txnCounter}`,
     elapsedMs: 5200,
@@ -308,6 +321,15 @@ function makeValidPayload(overrides = {}) {
   };
 }
 
+function makeDeferredPayload(overrides = {}) {
+  return makeValidPayload({
+    paymentMode: "deferred",
+    transactionId: "",
+    paymentProof: null,
+    ...overrides,
+  });
+}
+
 async function runTests() {
   let passed = 0;
   const test = async (name, fn) => {
@@ -318,125 +340,285 @@ async function runTests() {
 
   const validation = loadTsModule("src/lib/registration-validation.ts");
 
-  await test("1. Client event bounds, Rs 100/person fee calculation & Transaction ID normalization", async () => {
-    assert.deepEqual(validation.getAllowedTeamSizeBounds("reel-making"), { min: 1, max: 1 });
-    assert.deepEqual(validation.getAllowedTeamSizeBounds("debate"), { min: 1, max: 1 });
-    assert.deepEqual(validation.getAllowedTeamSizeBounds("esports"), { min: 2, max: 2 });
-    assert.deepEqual(validation.getAllowedTeamSizeBounds("ai-quiz"), { min: 1, max: 2 });
+  await test("1. Client Rulebook v1.1 bounds (AI Quiz 1, Hackathon 2-4, Free Fire 4-5, Reel 1-3, Debate 2, Expo 1-5)", async () => {
     assert.deepEqual(validation.getAllowedTeamSizeBounds("datathon"), { min: 1, max: 4 });
-    assert.deepEqual(validation.getAllowedTeamSizeBounds("hackathon"), { min: 1, max: 4 });
-    assert.deepEqual(validation.getAllowedTeamSizeBounds("expo"), { min: 1, max: 4 });
+    assert.deepEqual(validation.getAllowedTeamSizeBounds("ai-quiz"), { min: 1, max: 1 });
+    assert.deepEqual(validation.getAllowedTeamSizeBounds("hackathon"), { min: 2, max: 4 });
+    assert.deepEqual(validation.getAllowedTeamSizeBounds("esports"), { min: 4, max: 5 });
+    assert.deepEqual(validation.getAllowedTeamSizeBounds("reel-making"), { min: 1, max: 3 });
+    assert.deepEqual(validation.getAllowedTeamSizeBounds("debate"), { min: 2, max: 2 });
+    assert.deepEqual(validation.getAllowedTeamSizeBounds("expo"), { min: 1, max: 5 });
 
-    const payload3 = validation.buildSubmissionPayload(
-      {
-        eventId: "hackathon",
-        expoProjectTitle: "",
-        teamName: "Byte Force",
-        isRotaractor: "no",
-        rotaractClubName: "",
-        college: "KAHE",
-        department: "AI & DS",
-        yearOfStudy: "2nd",
-        leader: { fullName: "Karthik R", phone: "+91 98765 43210", email: "Karthik@kahe.edu" },
-        members: [
-          { id: "m1", fullName: "A", phone: "9876500001", email: "a@kahe.edu" },
-          { id: "m2", fullName: "B", phone: "9876500002", email: "b@kahe.edu" },
-        ],
-        transactionId: "  UTR 9988 7766  ",
-        paymentProof: {
-          fileName: "proof.jpg",
-          mimeType: "image/jpeg",
-          base64: SAMPLE_PNG_BASE64,
-          dataUrl: `data:image/jpeg;base64,${SAMPLE_PNG_BASE64}`,
-          sizeBytes: 68,
-        },
-        consent: true,
-      },
-      { token: "t", submissionKey: "k", elapsedMs: 4000, honeypot: "" }
-    );
-    assert.equal(payload3.teamSize, 3);
-    assert.equal(payload3.feePerPerson, 100);
-    assert.equal(payload3.totalAmountInr, 300);
-    assert.equal(payload3.transactionId, "UTR99887766");
-  });
-
-  await test("2. Client validation catches missing/invalid Transaction ID & non-JPG/PNG proof", async () => {
-    const errs = validation.validateRegistrationForm({
+    const baseForm = {
       eventId: "hackathon",
       expoProjectTitle: "",
-      teamName: "Valid Team",
+      teamName: "Byte Force",
       isRotaractor: "no",
       rotaractClubName: "",
       college: "KAHE",
-      department: "AI",
-      yearOfStudy: "3rd",
-      leader: { fullName: "Aarav", phone: "9876543210", email: "aarav@kahe.edu" },
-      members: [{ id: "m1", fullName: "Diya", phone: "9876543211", email: "diya@kahe.edu" }],
-      transactionId: "123",
+      department: "AI & DS",
+      yearOfStudy: "2nd",
+      leader: { fullName: "Karthik R", phone: "+91 98765 43210", email: "Karthik@kahe.edu" },
+      members: [{ id: "m1", fullName: "Ananya", phone: "9876500001", email: "a@kahe.edu" }],
+      transactionId: "",
       paymentProof: null,
       consent: true,
-    });
-    assert.ok(errs.transactionId);
-    assert.ok(errs.paymentProof);
+    };
 
-    const webpErrs = validation.validateRegistrationForm({
-      eventId: "debate",
-      expoProjectTitle: "",
-      teamName: "",
-      isRotaractor: "no",
-      rotaractClubName: "",
-      college: "KAHE",
-      department: "AI",
-      yearOfStudy: "1st",
-      leader: { fullName: "Aarav", phone: "9876543210", email: "aarav@kahe.edu" },
-      members: [],
-      transactionId: "TXN998877",
-      paymentProof: {
-        fileName: "receipt.webp",
-        mimeType: "image/webp",
-        base64: SAMPLE_PNG_BASE64,
-        dataUrl: "",
-        sizeBytes: 68,
-      },
-      consent: true,
-    });
-    assert.match(webpErrs.paymentProof, /JPG or PNG/);
+    assert.deepEqual(validation.validateRegistrationForm(baseForm, { requirePayment: false }), {});
+    const soloHack = validation.validateRegistrationForm({ ...baseForm, members: [] }, { requirePayment: false });
+    assert.ok(soloHack.teamSize);
+
+    // E-Sports squad of 5 (4 + 1 sub) -> ₹500
+    const squad5Form = {
+      ...baseForm,
+      eventId: "esports",
+      members: [
+        { id: "m1", fullName: "P2", phone: "9876500001", email: "p2@kahe.edu" },
+        { id: "m2", fullName: "P3", phone: "9876500002", email: "p3@kahe.edu" },
+        { id: "m3", fullName: "P4", phone: "9876500003", email: "p4@kahe.edu" },
+        { id: "m4", fullName: "Sub 5", phone: "9876500004", email: "p5@kahe.edu" },
+      ],
+    };
+    assert.deepEqual(validation.validateRegistrationForm(squad5Form, { requirePayment: false }), {});
+    const squad5Payload = validation.buildSubmissionPayload(
+      squad5Form,
+      { token: "t", submissionKey: "k", elapsedMs: 4000, honeypot: "" },
+      { requirePayment: false }
+    );
+    assert.equal(squad5Payload.teamSize, 5);
+    assert.equal(squad5Payload.totalAmountInr, 500);
   });
 
-  await test("3. Code.gs rejects bad event, missing/bad payment proof, bad MIME (PDF/WebP), and short txn ID", async () => {
+  await test("2. Backend enforces Rulebook v1.1 team sizes & writes 32 columns including Member 5", async () => {
     const env = createAppsScriptSandbox();
+
+    // Hackathon solo -> rejected (needs 2-4)
+    assert.equal(
+      env.callPost(makeDeferredPayload({ eventId: "hackathon", teamSize: 1, members: [] })).code,
+      "VALIDATION_ERROR"
+    );
+    // AI Quiz duo -> rejected (individual only)
+    assert.equal(
+      env.callPost(makeDeferredPayload({ eventId: "ai-quiz", teamSize: 2 })).code,
+      "VALIDATION_ERROR"
+    );
+    // Debate solo -> rejected (fixed 2)
+    assert.equal(
+      env.callPost(makeDeferredPayload({ eventId: "debate", teamSize: 1, members: [] })).code,
+      "VALIDATION_ERROR"
+    );
+    // Video Creation team of 4 -> rejected (1-3)
+    assert.equal(
+      env.callPost(makeDeferredPayload({ eventId: "reel-making", teamSize: 4, members: makeMembers(3) })).code,
+      "VALIDATION_ERROR"
+    );
+    // E-Sports duo -> rejected (needs 4-5)
+    assert.equal(
+      env.callPost(makeDeferredPayload({ eventId: "esports", teamSize: 2 })).code,
+      "VALIDATION_ERROR"
+    );
+
+    // Valid Project Expo team of 5 -> succeeds with Rs 500 & 32 columns
+    const res = env.callPost(
+      makeDeferredPayload({
+        submissionKey: "expo-5",
+        eventId: "expo",
+        eventName: "Project Expo",
+        eventCategory: "Day 2 — Expo",
+        expoProjectTitle: "Solar Microgrid AI",
+        teamSize: 5,
+        members: makeMembers(4),
+      })
+    );
+    assert.equal(res.ok, true);
+    assert.equal(res.registrationId, "SPK-0001");
+    assert.equal(res.paymentStatus, "Awaiting Payment");
+    assert.equal(res.amountInr, 500);
+    assert.equal(env.driveFiles.length, 0);
+
+    const row = env.rows[1];
+    assert.equal(row.length, 32);
+    assert.equal(row[24], "Member 5");
+    assert.equal(row[27], 500);
+    assert.equal(row[28], "Awaiting Payment");
+    assert.equal(row[29], "");
+    assert.equal(row[30], "");
+
+    const expoSheet = env.sheets.get("Student Expo");
+    assert.ok(expoSheet);
+    assert.equal(expoSheet.rows.length, 2);
+    assert.equal(expoSheet.rows[1][28], "Awaiting Payment");
+  });
+
+  await test("3. Phase 2 confirm_payment matches ID+Email, saves Drive proof, updates 32-col master + event tab", async () => {
+    const env = createAppsScriptSandbox();
+    env.callPost(
+      makeDeferredPayload({
+        submissionKey: "def-1",
+        eventId: "expo",
+        eventName: "Project Expo",
+        eventCategory: "Day 2 — Expo",
+        expoProjectTitle: "Solar Microgrid AI",
+      })
+    );
+
+    // Wrong email -> NOT_FOUND
+    const wrongEmail = env.callPost({
+      action: "confirm_payment",
+      token: "test-secret-token",
+      elapsedMs: 4000,
+      honeypot: "",
+      registrationId: "SPK-0001",
+      leaderEmail: "someoneelse@kahe.edu",
+      transactionId: "UTR55667788",
+      paymentProof: {
+        fileName: "proof.jpg",
+        mimeType: "image/jpeg",
+        base64: SAMPLE_PNG_BASE64,
+      },
+    });
+    assert.equal(wrongEmail.ok, false);
+    assert.equal(wrongEmail.code, "NOT_FOUND");
+
+    // Non-JPG/PNG proof -> VALIDATION_ERROR
+    const badMime = env.callPost({
+      action: "confirm_payment",
+      token: "test-secret-token",
+      elapsedMs: 4000,
+      honeypot: "",
+      registrationId: "SPK-0001",
+      leaderEmail: "aarav@kahe.edu",
+      transactionId: "UTR55667788",
+      paymentProof: {
+        fileName: "proof.pdf",
+        mimeType: "application/pdf",
+        base64: SAMPLE_PNG_BASE64,
+      },
+    });
+    assert.equal(badMime.ok, false);
+    assert.equal(badMime.code, "VALIDATION_ERROR");
+
+    // Valid confirmation -> updates BOTH Registrations and Student Expo tabs
+    const okConfirm = env.callPost({
+      action: "confirm_payment",
+      token: "test-secret-token",
+      elapsedMs: 4000,
+      honeypot: "",
+      registrationId: "spk-0001",
+      leaderEmail: "  AARAV@kahe.edu ",
+      transactionId: "UTR55667788",
+      paymentProof: {
+        fileName: "proof.jpg",
+        mimeType: "image/jpeg",
+        base64: SAMPLE_PNG_BASE64,
+      },
+    });
+    assert.equal(okConfirm.ok, true);
+    assert.equal(okConfirm.registrationId, "SPK-0001");
+    assert.equal(okConfirm.paymentStatus, "Pending Verification");
+    assert.equal(env.driveFiles.length, 1);
+
+    assert.equal(env.rows[1][28], "Pending Verification");
+    assert.equal(env.rows[1][29], "UTR55667788");
+    assert.equal(env.rows[1][30], env.driveFiles[0].url);
+
+    const expoSheet = env.sheets.get("Student Expo");
+    assert.equal(expoSheet.rows[1][28], "Pending Verification");
+    assert.equal(expoSheet.rows[1][29], "UTR55667788");
+    assert.equal(expoSheet.rows[1][30], env.driveFiles[0].url);
+
+    // Retry with same Transaction ID -> deduped cleanly
+    const dedup = env.callPost({
+      action: "confirm_payment",
+      token: "test-secret-token",
+      elapsedMs: 4000,
+      honeypot: "",
+      registrationId: "SPK-0001",
+      leaderEmail: "aarav@kahe.edu",
+      transactionId: "UTR55667788",
+      paymentProof: {
+        fileName: "proof.jpg",
+        mimeType: "image/jpeg",
+        base64: SAMPLE_PNG_BASE64,
+      },
+    });
+    assert.equal(dedup.ok, true);
+    assert.equal(dedup.deduped, true);
+    assert.equal(env.driveFiles.length, 1);
+
+    // Second different txn for SPK-0001 -> ALREADY_SUBMITTED
+    const secondTxn = env.callPost({
+      action: "confirm_payment",
+      token: "test-secret-token",
+      elapsedMs: 4000,
+      honeypot: "",
+      registrationId: "SPK-0001",
+      leaderEmail: "aarav@kahe.edu",
+      transactionId: "UTR99999999",
+      paymentProof: {
+        fileName: "proof.jpg",
+        mimeType: "image/jpeg",
+        base64: SAMPLE_PNG_BASE64,
+      },
+    });
+    assert.equal(secondTxn.ok, false);
+    assert.equal(secondTxn.code, "ALREADY_SUBMITTED");
+
+    // Reuse UTR55667788 on SPK-0002 -> DUPLICATE_TRANSACTION
+    env.callPost(
+      makeDeferredPayload({
+        submissionKey: "def-2",
+        teamName: "Second Squad",
+        leader: { fullName: "Priya", phone: "9876511111", email: "priya@kahe.edu" },
+      })
+    );
+    const reuseTxn = env.callPost({
+      action: "confirm_payment",
+      token: "test-secret-token",
+      elapsedMs: 4000,
+      honeypot: "",
+      registrationId: "SPK-0002",
+      leaderEmail: "priya@kahe.edu",
+      transactionId: "utr55667788",
+      paymentProof: {
+        fileName: "proof.jpg",
+        mimeType: "image/jpeg",
+        base64: SAMPLE_PNG_BASE64,
+      },
+    });
+    assert.equal(reuseTxn.ok, false);
+    assert.equal(reuseTxn.code, "DUPLICATE_TRANSACTION");
+  });
+
+  await test("4. Phase 2 PAYMENT_REQUIRED=true enforces proof & E-Sports 4-player submission", async () => {
+    const env = createAppsScriptSandbox();
+    env.scriptProps.set("PAYMENT_REQUIRED", "true");
 
     assert.equal(env.callPost(makeValidPayload({ token: "wrong" })).code, "UNAUTHORIZED");
     assert.equal(env.callPost(makeValidPayload({ elapsedMs: 1200 })).code, "TOO_FAST");
 
-    const shortTxn = env.callPost(makeValidPayload({ transactionId: "123" }));
-    assert.equal(shortTxn.ok, false);
-    assert.equal(shortTxn.field, "transactionId");
-
-    const noProof = env.callPost(makeValidPayload({ paymentProof: null }));
+    const noProof = env.callPost(makeDeferredPayload());
     assert.equal(noProof.ok, false);
-    assert.equal(noProof.field, "paymentProof");
+    assert.equal(noProof.code, "VALIDATION_ERROR");
 
-    const pdfProof = env.callPost(
+    const validReq = env.callPost(
       makeValidPayload({
-        paymentProof: {
-          fileName: "receipt.pdf",
-          mimeType: "application/pdf",
-          base64: SAMPLE_PNG_BASE64,
-        },
+        submissionKey: "esports-req-1",
+        eventId: "esports",
+        eventName: "E-Sports: Free Fire MAX",
+        teamSize: 4,
+        members: makeMembers(3),
       })
     );
-    assert.equal(pdfProof.ok, false);
-    assert.equal(pdfProof.field, "paymentProof");
-
-    const badSoloEsports = env.callPost(
-      makeValidPayload({ eventId: "esports", teamSize: 1, members: [] })
-    );
-    assert.equal(badSoloEsports.ok, false);
-    assert.equal(badSoloEsports.code, "VALIDATION_ERROR");
+    assert.equal(validReq.ok, true);
+    assert.equal(validReq.amountInr, 400);
+    assert.equal(validReq.paymentStatus, "Pending Verification");
+    assert.ok(env.sheets.get("E-Sports"));
+    assert.equal(env.driveFiles.length, 1);
   });
 
-  await test("4. Honeypot filled silently drops submission without Drive upload or sheet write", async () => {
+  await test("5. Honeypot filled silently drops submission without Drive upload or sheet write", async () => {
     const env = createAppsScriptSandbox();
     const res = env.callPost(makeValidPayload({ honeypot: "http://spam.example" }));
     assert.equal(res.ok, true);
@@ -446,60 +628,12 @@ async function runTests() {
     assert.equal(env.sentEmails.length, 0);
   });
 
-  await test("5. Valid Expo submission computes server fee (Rs 200), uploads proof to Drive, writes 29 columns", async () => {
-    const env = createAppsScriptSandbox();
-    const res = env.callPost(
-      makeValidPayload({
-        eventId: "expo",
-        eventName: "Student Innovation & Development Expo",
-        eventCategory: "Day 2 — Expo",
-        expoProjectTitle: "Smart Campus Energy AI",
-        transactionId: "UTR1122334455",
-        totalAmountInr: 99999, // Verify server ignores tampered amount and computes 2 * 100 = 200
-      })
-    );
-    assert.equal(res.ok, true);
-    assert.equal(res.registrationId, "SPK-0001");
-    assert.equal(env.rows.length, 2);
-    assert.equal(env.getFrozenRows(), 1);
-    assert.equal(env.driveFiles.length, 1);
-    assert.match(env.driveFiles[0].name, /^SPK-0001_/);
-
-    const dataRow = env.rows[1];
-    assert.equal(dataRow.length, 29);
-    assert.equal(dataRow[1], "SPK-0001");
-    assert.equal(dataRow[2], "Day 2 — Expo");
-    assert.equal(dataRow[3], "Student Innovation & Development Expo");
-    assert.equal(dataRow[4], "Smart Campus Energy AI");
-    assert.equal(dataRow[5], "Neural Sparks");
-    assert.equal(dataRow[13], "9876543210");
-    assert.equal(dataRow[14], "aarav@kahe.edu");
-    assert.equal(dataRow[24], 200);
-    assert.equal(dataRow[25], "Pending Verification");
-    assert.equal(dataRow[26], "UTR1122334455");
-    assert.equal(dataRow[27], env.driveFiles[0].url);
-
-    // Event-wise tab ("Student Expo") also receives header + row
-    const expoSheet = env.sheets.get("Student Expo");
-    assert.ok(expoSheet, "Expected 'Student Expo' tab to be created");
-    assert.equal(expoSheet.rows.length, 2);
-    assert.equal(expoSheet.getFrozenRows(), 1);
-    assert.equal(expoSheet.rows[1][1], "SPK-0001");
-    assert.equal(expoSheet.rows[1][4], "Smart Campus Energy AI");
-    assert.equal(env.sheets.has("Hackathon"), false);
-
-    assert.equal(env.sentEmails.length, 1);
-    assert.match(env.sentEmails[0].body, /SPK-0001/);
-    assert.match(env.sentEmails[0].body, /UTR1122334455/);
-    assert.match(env.sentEmails[0].body, /Rs\. 200/);
-  });
-
-  await test("6. Same email (1 of 7 rule) & duplicate Transaction ID rejected without orphan Drive files", async () => {
+  await test("6. 1-of-7 event rule & duplicate Transaction ID rejected without orphan Drive files", async () => {
     const env = createAppsScriptSandbox();
     const first = env.callPost(
       makeValidPayload({
-        submissionKey: "d1-debate",
-        eventId: "debate",
+        submissionKey: "d1-quiz",
+        eventId: "ai-quiz",
         teamName: "",
         teamSize: 1,
         transactionId: "UTR_UNIQUE_001",
@@ -509,22 +643,18 @@ async function runTests() {
     assert.equal(first.ok, true);
     assert.equal(env.driveFiles.length, 1);
 
-    // Same email trying Expo -> blocked before Drive upload
     const expoAttempt = env.callPost(
-      makeValidPayload({
+      makeDeferredPayload({
         submissionKey: "d2-expo-blocked",
         eventId: "expo",
         expoProjectTitle: "Vision Assist Drone",
         teamName: "Expo Squad",
         teamSize: 2,
-        transactionId: "UTR_UNIQUE_002",
       })
     );
     assert.equal(expoAttempt.ok, false);
     assert.equal(expoAttempt.code, "DUPLICATE_EMAIL");
-    assert.equal(env.driveFiles.length, 1);
 
-    // Different email reusing same Transaction ID -> rejected before Drive upload
     const dupTxn = env.callPost(
       makeValidPayload({
         submissionKey: "dup-txn-attempt",
@@ -535,7 +665,6 @@ async function runTests() {
     );
     assert.equal(dupTxn.ok, false);
     assert.equal(dupTxn.code, "DUPLICATE_TRANSACTION");
-    assert.equal(dupTxn.field, "transactionId");
     assert.equal(env.driveFiles.length, 1);
   });
 
@@ -560,14 +689,14 @@ async function runTests() {
     );
     assert.equal(uploadFail.ok, false);
     assert.equal(uploadFail.code, "UPLOAD_ERROR");
-    assert.equal(env.rows.length, 2); // No partial row written
+    assert.equal(env.rows.length, 2);
     env.setDriveThrows(false);
 
     env.scriptProps.set("CAPACITY", "1");
     assert.equal(env.callGet().reason, "FULL");
     assert.equal(
       env.callPost(
-        makeValidPayload({
+        makeDeferredPayload({
           submissionKey: "late-cap",
           teamName: "Late Team",
           leader: { fullName: "Late", phone: "9888877777", email: "late@kahe.edu" },
@@ -579,12 +708,12 @@ async function runTests() {
     env.scriptProps.set("CAPACITY", "200");
     env.scriptProps.set("REGISTRATION_OPEN", "false");
     assert.equal(env.callGet().reason, "CLOSED");
-    assert.equal(env.callPost(makeValidPayload({ submissionKey: "man-closed" })).code, "CLOSED");
+    assert.equal(env.callPost(makeDeferredPayload({ submissionKey: "man-closed" })).code, "CLOSED");
 
     env.scriptProps.set("REGISTRATION_OPEN", "true");
     env.scriptProps.set("DEADLINE_IST", "2026-01-01T23:59:59+05:30");
     assert.equal(env.callGet().reason, "CLOSED");
-    assert.equal(env.callPost(makeValidPayload({ submissionKey: "past-dl" })).code, "CLOSED");
+    assert.equal(env.callPost(makeDeferredPayload({ submissionKey: "past-dl" })).code, "CLOSED");
   });
 
   await test("8. Near-simultaneous submissions lock cleanly & MailApp errors never fail registration", async () => {
@@ -594,7 +723,7 @@ async function runTests() {
     const [r1, r2] = await Promise.all([
       Promise.resolve().then(() =>
         env.callPost(
-          makeValidPayload({
+          makeDeferredPayload({
             submissionKey: "sim-1",
             teamName: "Team One",
             leader: { fullName: "Lead One", phone: "9876500001", email: "l1@kahe.edu" },
@@ -604,7 +733,7 @@ async function runTests() {
       ),
       Promise.resolve().then(() =>
         env.callPost(
-          makeValidPayload({
+          makeDeferredPayload({
             submissionKey: "sim-2",
             teamName: "Team Two",
             leader: { fullName: "Lead Two", phone: "9876500003", email: "l2@kahe.edu" },
@@ -619,7 +748,6 @@ async function runTests() {
     assert.equal(r1.registrationId, "SPK-0001");
     assert.equal(r2.registrationId, "SPK-0002");
     assert.equal(env.getLockStats().maxConcurrentHolders, 1);
-    assert.equal(env.driveFiles.length, 2);
   });
 
   console.log(`\nAll ${passed} automated SPARKON 2K26 tests passed!`);

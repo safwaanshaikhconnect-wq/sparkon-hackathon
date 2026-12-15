@@ -13,6 +13,7 @@ export type Day1CompetitionId =
 
 export type EventId = Day1CompetitionId | "expo";
 export type EventSelection = EventId | "";
+export type PaymentMode = "deferred" | "required";
 
 export type RegistrationEventCategory =
   | "Day 1 — Technical"
@@ -40,9 +41,9 @@ export const DAY1_EVENTS: readonly RegistrationEventMeta[] = [
     minTeamSize: 1,
     maxTeamSize: 4,
     teamSizeLabel: "1–4 Members",
-    duration: "4 Hours",
+    duration: "3 Hours Build",
     highlightRule:
-      "Dataset provided on the spot • SQL, Power BI, Excel & Python permitted • Laptop mandatory.",
+      "Day 1 (10:15 AM–1:15 PM build, table pitch 1:30–2:30 PM) • SQL, Power BI (Windows), Excel & Python • Laptop mandatory.",
   },
   {
     id: "ai-quiz",
@@ -50,75 +51,75 @@ export const DAY1_EVENTS: readonly RegistrationEventMeta[] = [
     category: "Technical",
     sheetCategory: "Day 1 — Technical",
     minTeamSize: 1,
-    maxTeamSize: 2,
-    teamSizeLabel: "1–2 Members",
-    duration: "Prelims + Final",
+    maxTeamSize: 1,
+    teamSizeLabel: "Individual (1 Member)",
+    duration: "Day 1 + Day 2 Final",
     highlightRule:
-      "30m prelims + Top-5 buzzer final • Topics: AI tools, AI companies & CS.",
+      "Individual only • Day 1 3:00 PM MCQ prelims → Top 5 Day 2 11:00 AM buzzer final • Devices & AI tools banned.",
   },
   {
     id: "hackathon",
     title: "Hackathon",
     category: "Technical",
     sheetCategory: "Day 1 — Technical",
-    minTeamSize: 1,
+    minTeamSize: 2,
     maxTeamSize: 4,
-    teamSizeLabel: "1–4 Members",
-    duration: "3 Hours",
+    teamSizeLabel: "2–4 Members",
+    duration: "7 Hours Build",
     highlightRule:
-      "Participants choose their own problem statement • Build a working prototype in 3 hours.",
+      "6 sealed SDG problem statements revealed at 10:15 AM • Repo created after 10:15 AM • AI coding tools allowed with disclosure.",
   },
   {
     id: "esports",
-    title: "E-Sports",
+    title: "E-Sports: Free Fire MAX",
+    category: "Non-Technical",
+    sheetCategory: "Day 1 — Non-Technical",
+    minTeamSize: 4,
+    maxTeamSize: 5,
+    teamSizeLabel: "4 Players + 1 Sub",
+    duration: "Day 1 + Day 2 Final",
+    highlightRule:
+      "Clash Squad 4v4 (4 main players + 1 optional substitute) • Dedicated organiser network • No emulators or hacks.",
+  },
+  {
+    id: "reel-making",
+    title: "Video Creation",
+    category: "Non-Technical",
+    sheetCategory: "Day 1 — Non-Technical",
+    minTeamSize: 1,
+    maxTeamSize: 3,
+    teamSizeLabel: "1–3 Members",
+    duration: "3 Hours",
+    highlightRule:
+      "30–60s animated MP4 on 'AI in Everyday Life' • No filmed people, photorealistic AI video, or voice clones.",
+  },
+  {
+    id: "debate",
+    title: "AI Debate",
     category: "Non-Technical",
     sheetCategory: "Day 1 — Non-Technical",
     minTeamSize: 2,
     maxTeamSize: 2,
-    teamSizeLabel: "2 Members",
-    duration: "Day 1 Brackets",
+    teamSizeLabel: "2 Members (Fixed)",
+    duration: "Day 1 (4:00–6:00 PM)",
     highlightRule:
-      "Strictly 2-member duo • Game title and match rules will be announced soon.",
-  },
-  {
-    id: "reel-making",
-    title: "Video Creation — Reel-Making",
-    category: "Non-Technical",
-    sheetCategory: "Day 1 — Non-Technical",
-    minTeamSize: 1,
-    maxTeamSize: 1,
-    teamSizeLabel: "Solo (1 Member)",
-    duration: "3 Hours",
-    highlightRule:
-      "30–60s video on an on-spot CS/AI/DS topic • Animated content only (no realistic AI video).",
-  },
-  {
-    id: "debate",
-    title: "Debate Competition",
-    category: "Non-Technical",
-    sheetCategory: "Day 1 — Non-Technical",
-    minTeamSize: 1,
-    maxTeamSize: 1,
-    teamSizeLabel: "Solo (1 Member)",
-    duration: "Day 1 Rounds",
-    highlightRule:
-      "Solo speaker • AI-centred debate topics and round limits announcing soon.",
+      "Fixed 2-member teams • Proposition vs Opposition knockout • Handwritten notes only; devices & AI tools banned.",
   },
 ] as const;
 
 export const EXPO_META = {
   id: "expo" as const,
-  title: "Student Innovation & Development Expo",
+  title: "Project Expo",
   category: "Expo" as const,
   sheetCategory: "Day 2 — Expo" as const,
   dateLabel: "December 22, 2026",
-  timeLabel: "9:00 AM – 3:00 PM",
+  timeLabel: "9:00 AM – 12:00 PM",
   minTeamSize: 1,
-  maxTeamSize: 4,
-  teamSizeLabel: "1–4 Members • Single Project per Slot",
-  duration: "9:00 AM – 3:00 PM",
+  maxTeamSize: 5,
+  teamSizeLabel: "1–5 Members • Existing Project",
+  duration: "9:00 AM – 12:00 PM",
   highlightRule:
-    "Showcase one working prototype or model per team • Dedicated booth allocated on Day 2.",
+    "Showcase existing software, hardware, AI or design work at your stall • Judging 9:30–11:00 AM.",
 } as const;
 
 export const ALL_EVENTS: readonly RegistrationEventMeta[] = [
@@ -137,10 +138,17 @@ export const EVENT_MAP: Record<EventId, RegistrationEventMeta> = {
 };
 
 const TEMPORARY_PAYMENT_LINK = "https://example.com/sparkon-2k26-payment";
+const PAYMENT_MODE: PaymentMode =
+  (process.env.NEXT_PUBLIC_PAYMENT_MODE ?? "").trim().toLowerCase() ===
+  "required"
+    ? "required"
+    : "deferred";
 
 export const REGISTRATION_CONFIG = {
   scriptUrl: (process.env.NEXT_PUBLIC_REGISTRATION_SCRIPT_URL ?? "").trim(),
   sharedToken: (process.env.NEXT_PUBLIC_REGISTRATION_TOKEN ?? "").trim(),
+  paymentMode: PAYMENT_MODE,
+  isPaymentDeferred: PAYMENT_MODE === "deferred",
   paymentLinkUrl:
     (process.env.NEXT_PUBLIC_PAYMENT_LINK_URL ?? "").trim() ||
     TEMPORARY_PAYMENT_LINK,
@@ -156,13 +164,13 @@ export const REGISTRATION_CONFIG = {
       ? parsedFallback
       : 200,
   minTeamSize: 1,
-  maxTeamSize: 4,
+  maxTeamSize: 5,
   minSubmitDelayMs: 3000,
   yearOptions: ["1st", "2nd", "3rd", "4th", "Other"] as const,
   contextStrip:
-    "SPARKON 2K26 | 21 & 22 December 2026 | KAHE, Coimbatore | Events & Student Innovation Expo",
+    "SPARKON 2K26 | 21 & 22 December 2026 | KAHE, Coimbatore | Events & Project Expo",
   closingDateText: "Registration closes 19 December",
   consentLabel:
-    "I confirm all participants listed have agreed to follow SPARKON 2K26 rules and the information provided is accurate.",
+    "I confirm all participants listed have read the SPARKON 2K26 Official Rulebook (v1.1), agreed to participate in only this 1 event, and entered accurate information.",
   successSessionKey: "sparkon_2k26_registration_receipt_v4",
 } as const;

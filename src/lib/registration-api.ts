@@ -1,5 +1,8 @@
 import { REGISTRATION_CONFIG } from "./registration-config";
-import type { RegistrationPayload } from "./registration-validation";
+import type {
+  PaymentConfirmPayload,
+  RegistrationPayload,
+} from "./registration-validation";
 
 export interface RegistrationStatusResponse {
   ok: boolean;
@@ -15,6 +18,10 @@ export interface RegistrationSubmitResponse {
   ok: boolean;
   registrationId?: string;
   teamName?: string;
+  eventName?: string;
+  amountInr?: number;
+  transactionId?: string;
+  paymentStatus?: string;
   participationType?: string;
   day1EventName?: string;
   day2Expo?: string;
@@ -101,8 +108,8 @@ export async function fetchRegistrationStatus(): Promise<StatusFetchResult> {
   }
 }
 
-export async function submitRegistration(
-  payload: RegistrationPayload
+async function postToAppsScript(
+  payload: RegistrationPayload | PaymentConfirmPayload
 ): Promise<RegistrationSubmitResponse> {
   const url = REGISTRATION_CONFIG.scriptUrl;
   if (!url) {
@@ -146,7 +153,19 @@ export async function submitRegistration(
       ok: false,
       code: "NETWORK_ERROR",
       message:
-        "Network error while submitting your registration. Your form entries are preserved — please retry.",
+        "Network error while submitting. Your entered details are preserved — please retry.",
     };
   }
+}
+
+export async function submitRegistration(
+  payload: RegistrationPayload
+): Promise<RegistrationSubmitResponse> {
+  return postToAppsScript(payload);
+}
+
+export async function submitPaymentConfirmation(
+  payload: PaymentConfirmPayload
+): Promise<RegistrationSubmitResponse> {
+  return postToAppsScript(payload);
 }

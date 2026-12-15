@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Calendar, Clock, Layers, Utensils } from "lucide-react";
 import { EXPO_INFO } from "@/lib/data";
 import { KineticButton } from "@/components/shared/KineticButton";
+import { RulebookDownloadButton } from "@/components/shared/RulebookDownloadButton";
 
 export function ExpoSection() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -100,9 +101,12 @@ export function ExpoSection() {
             <span>{EXPO_INFO.foodNote}</span>
           </div>
 
-          <KineticButton variant="primary" href="/register?event=expo">
-            Register as Expo Exhibitor
-          </KineticButton>
+          <div className="flex flex-wrap items-center gap-3">
+            <KineticButton variant="primary" href="/register?event=expo">
+              Register as Expo Exhibitor
+            </KineticButton>
+            <RulebookDownloadButton variant="outline" label="Download Rulebook" />
+          </div>
         </div>
 
         {/* Right: Student Exhibitor Guidelines Card */}

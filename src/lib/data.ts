@@ -57,6 +57,20 @@ export interface FaqItem {
   answer: string;
 }
 
+export const RULEBOOK_PDF = {
+  href: "/SPARKON_2K26_Rulebook_Revised.pdf",
+  downloadName: "SPARKON_2K26_Official_Rulebook_v1.1.pdf",
+  version: "Version 1.1",
+} as const;
+
+export const CONTACTS = {
+  coordinators: [
+    { name: "Rtr. Sajad", phone: "69007 04801" },
+    { name: "Rtr. Deepak", phone: "88386 67523" },
+  ],
+  email: "rackahe@gmail.com",
+} as const;
+
 export const EVENT = {
   name: "SPARKON 2K26",
   shortName: "SPARKON 2K26",
@@ -67,7 +81,7 @@ export const EVENT = {
   dateSublabel: "21 & 22 December 2026",
   venueLabel: "KAHE",
   venueSublabel: "Coimbatore",
-  // Day 1 Kickoff: 21 December 2026, 9:00 AM IST (+05:30)
+  // Day 1 Inauguration: 21 December 2026, 9:00 AM IST (+05:30)
   targetDateIso: "2026-12-21T09:00:00+05:30" as string | null,
   registrationUrl: null as string | null,
 };
@@ -97,8 +111,8 @@ export const MARQUEE_TOKENS = [
   "SPARKON 2K26",
   "INNOVATION • CREATIVITY • COMPETITION",
   "DEC 21 & 22 • TWO-DAY INTER-COLLEGE FEST",
-  "TECHNICAL & NON-TECHNICAL EVENTS",
-  "STUDENT INNOVATION EXPO",
+  "ONE EVENT PER PARTICIPANT",
+  "PROJECT INNOVATION EXPO",
   "ROTARACT KAHE × AI SPARK × DEPT. OF AI & DS",
 ];
 
@@ -107,28 +121,28 @@ export const JOURNEY_STEPS: JourneyStep[] = [
     id: "choose",
     title: "CHOOSE",
     description:
-      "Pick any 1 of 7 SPARKON 2K26 events—either one of the 6 Day-1 competitions or the Day-2 Student Expo.",
+      "Pick any 1 of 7 SPARKON 2K26 events—either one of the 6 Day-1 competitions or the Day-2 Project Expo.",
     rotationClass: "lg:-rotate-6 lg:translate-y-4",
   },
   {
     id: "compete",
     title: "COMPETE",
     description:
-      "Battle across Datathon, AI Quiz, Hackathon, E-Sports, Reels, or Debate on December 21.",
+      "Battle across Datathon, AI Quiz, Hackathon, Free Fire MAX, Video Creation, or AI Debate on December 21.",
     rotationClass: "lg:rotate-3 lg:-translate-y-3",
   },
   {
     id: "exhibit",
     title: "EXHIBIT",
     description:
-      "Showcase working models and AI innovations at the Day-2 Student Expo on December 22.",
+      "Showcase working software, hardware, AI, or design projects at the Day-2 Project Expo on December 22.",
     rotationClass: "lg:-rotate-3 lg:translate-y-2",
   },
   {
     id: "win",
     title: "WIN",
     description:
-      "Take home cash prizes, merit honours, and official participation certificates.",
+      "Compete for the ₹21,000 prize pool, merit honours, and official participation certificates at 1:00 PM on Day 2.",
     rotationClass: "lg:rotate-6 lg:-translate-y-2",
   },
 ];
@@ -142,14 +156,14 @@ export const COMPETITIONS: CompetitionEvent[] = [
     minTeamSize: 1,
     maxTeamSize: 4,
     teamSizeLabel: "1–4 Members",
-    duration: "4 Hours",
+    duration: "3 Hours Build (10:15 AM–1:15 PM)",
     summary:
-      "Analyze an on-spot dataset, uncover actionable insights, and present crisp analytical storytelling within a focused 4-hour sprint.",
+      "Clean an imperfect on-spot dataset, answer two guided questions plus one open question, and pitch your findings directly to judges at your table.",
     rules: [
-      "Team size: 1–4 members",
-      "Dataset will be provided on the spot",
-      "Tools permitted: SQL, Power BI, Excel, and Python",
-      "Laptop is mandatory • Proposed duration: 4 hours",
+      "Team size: 1–4 members • One event per participant across SPARKON 2K26",
+      "Day 1 build 10:15 AM–1:15 PM (hard end); table presentations 1:30–2:30 PM (3m pitch + 1m Q&A)",
+      "Tools allowed: SQL, Power BI (Windows only), Excel & Python • Charged laptop mandatory",
+      "AI assistants allowed with disclosure • Submit dashboard/notebook + 1-page insight summary before 1:15 PM",
     ],
   },
   {
@@ -158,15 +172,16 @@ export const COMPETITIONS: CompetitionEvent[] = [
     title: "AI Quiz (AIQ)",
     category: "Technical",
     minTeamSize: 1,
-    maxTeamSize: 2,
-    teamSizeLabel: "1–2 Members",
-    duration: "Prelims (30m) + Buzzer Final",
+    maxTeamSize: 1,
+    teamSizeLabel: "Individual (1 Member)",
+    duration: "Day 1 Prelim + Day 2 Final",
     summary:
-      "Test your speed and depth across AI tools, AI companies, and core computer science through rapid preliminary and buzzer final rounds.",
+      "Individual knowledge showdown across AI tools, AI companies, and computer science—30 written MCQs in prelims leading to a Top-5 live buzzer final.",
     rules: [
-      "Team size: 1–2 members",
-      "Preliminary round (~30 mins) followed by Top-5 Buzzer Final",
-      "Quiz topics: AI tools, AI companies, and computer science",
+      "Individual participation only (teams and pairs are not allowed)",
+      "Day 1 Preliminary: 3:00–3:30 PM (30 MCQs, 1 mark each, no negative marking; report 2:45 PM)",
+      "Day 2 Main-Stage Final: Top 5 only at 11:00 AM (Rotation 10/5/2 pts + Buzzer +10/−5 pts)",
+      "All electronic devices, notes, and AI tools are strictly banned in both rounds",
     ],
   },
   {
@@ -174,122 +189,126 @@ export const COMPETITIONS: CompetitionEvent[] = [
     number: "03",
     title: "Hackathon",
     category: "Technical",
-    minTeamSize: 1,
+    minTeamSize: 2,
     maxTeamSize: 4,
-    teamSizeLabel: "1–4 Members",
-    duration: "3 Hours",
+    teamSizeLabel: "2–4 Members",
+    duration: "7 Hours (10:15 AM–5:15 PM)",
     summary:
-      "Bring your own problem statement and ship a working prototype in 3 high-energy hours—judged on creativity, relevance, and live output.",
+      "Build a working prototype linked to the UN Sustainable Development Goals from 6 sealed problem statements released on the spot.",
     rules: [
-      "Team size: 1–4 members • Time allotted: 3 hours",
-      "Participants can choose their own problem statement",
-      "Must build a working prototype or solution within the allotted time",
-      "Judged on creativity, practical relevance, and working output",
+      "Team size: 2–4 members • Theme: Technology for the Sustainable Development Goals (SDGs)",
+      "6 sealed SDG problem statements released at 10:15 AM (lock 1 choice within 10 mins); demos & judging 5:30–7:00 PM",
+      "Mandatory charged laptop & GitHub account (repo & commits must start after 10:15 AM; 2:15 PM checkpoint)",
+      "AI coding tools, open-source libraries & public datasets allowed with disclosure; deliver repo + 3-slide deck + 3m demo",
     ],
   },
   {
     id: "esports",
     number: "04",
-    title: "E-Sports",
+    title: "E-Sports: Free Fire MAX",
     category: "Non-Technical",
-    minTeamSize: 2,
-    maxTeamSize: 2,
-    teamSizeLabel: "2 Members (Duo)",
-    duration: "Day 1 Brackets",
+    minTeamSize: 4,
+    maxTeamSize: 5,
+    teamSizeLabel: "4 Players + 1 Sub",
+    duration: "Day 1 Bracket + Day 2 Final",
     summary:
-      "Lock in your duo and compete head-to-head in high-stakes knockout brackets alongside SPARKON 2K26’s technical showcase.",
+      "16 squads clash 4v4 in Free Fire MAX Clash Squad organiser custom rooms across a single-elimination bracket leading to Day 2's big-screen final.",
     rules: [
-      "Team size: strictly 2 members",
-      "Game title is yet to be decided",
-      "Further game-specific rules and brackets will be announced soon",
+      "Squad of 4 players + 1 optional registered substitute (substitute may swap between matches with referee approval)",
+      "Single elimination Clash Squad 4v4: Round of 16–Semifinals on Day 1 (Bo3, from 10:30 AM); Final Day 2 at 9:30 AM (Bo5)",
+      "Runs only on organisers' dedicated network (no college Wi-Fi) • Bring updated Free Fire MAX phone, power bank & college ID",
+      "Emulators, hacks, scripts, assist software, account sharing, and spectator coaching are strictly banned",
     ],
   },
   {
     id: "reel-making",
     number: "05",
-    title: "Video Creation — Reel-Making",
+    title: "Video Creation",
     category: "Non-Technical",
     minTeamSize: 1,
-    maxTeamSize: 1,
-    teamSizeLabel: "Solo (1 Member)",
-    duration: "3 Hours",
+    maxTeamSize: 3,
+    teamSizeLabel: "1–3 Members",
+    duration: "3 Hours (10:15 AM–1:15 PM)",
     summary:
-      "Craft a punchy 30–60 second animated reel on an on-spot topic across Computer Science, AI, and Data Science.",
+      "Produce an original 30–60 second animated video on an on-spot topic within the theme 'AI in Everyday Life', judged anonymously.",
     rules: [
-      "Solo participation (1 member) • Event duration: 3 hours",
-      "Video length: 30–60 seconds on an on-spot CS / AI / DS topic",
-      "Realistic AI-generated video content is NOT permitted — animated content only",
+      "Team size: 1–3 members • Theme 'AI in Everyday Life' released 3 days early; exact prompt revealed at 10:15 AM",
+      "Deliverable: 30–60s MP4 (1080p max) uploaded via Google Drive link before 1:15 PM (under 30s/61–70s: −10 pts; over 70s: DQ)",
+      "Animated styles only (2D/3D, motion graphics, illustration, kinetic text, stop motion) — filmed human footage banned",
+      "AI image & voice assets allowed with disclosure; photorealistic AI video, synthetic humans & voice clones banned",
     ],
   },
   {
     id: "debate",
     number: "06",
-    title: "Debate Competition",
+    title: "AI Debate",
     category: "Non-Technical",
-    minTeamSize: 1,
-    maxTeamSize: 1,
-    teamSizeLabel: "Solo (1 Member)",
-    duration: "Day 1 Rounds",
+    minTeamSize: 2,
+    maxTeamSize: 2,
+    teamSizeLabel: "2 Members (Fixed)",
+    duration: "Day 1 (4:00–6:00 PM)",
     summary:
-      "Articulate sharp arguments and counterpoints on timely Artificial Intelligence debates shaping society and technology.",
+      "Two-person teams argue Proposition vs Opposition in a rapid single-elimination knockout on Artificial Intelligence motions released 5 minutes prior.",
     rules: [
-      "Solo participation (1 member)",
-      "Debate topics centred on Artificial Intelligence",
-      "Specific topics and round time limits will be announced soon",
+      "Team size: strictly 2 members • Proposition vs Opposition single-elimination knockout (Round of 16 to Final)",
+      "Motions announced 5 minutes before each debate; fixed 2-min speeches: Prop 1 → Opp 1 → Prop 2 → Opp 2 (report 3:45 PM)",
+      "Handwritten notes only (paper and pens provided) • Phones, electronic devices, and AI tools banned",
+      "No personal attacks, interruptions, or fabricated statistics • Not present within 5 mins of call = walkover",
     ],
   },
 ];
 
 export const EXPO_INFO = {
-  title: "Student Innovation & Development Expo",
+  title: "Project Expo",
   dateLabel: "December 22, 2026",
-  timeLabel: "9:00 AM – 3:00 PM",
-  teamSizeLabel: "1–4 Members • Single Project",
+  timeLabel: "9:00 AM – 12:00 PM",
+  setupLabel: "Setup 8:00–8:45 AM",
+  teamSizeLabel: "1–5 Members • Existing Project",
   minTeamSize: 1,
-  maxTeamSize: 4,
+  maxTeamSize: 5,
   summary:
-    "Day 2 opens the floor for students to showcase working prototypes, models, and AI-driven innovations to fellow participants, faculty, and visitors across campus.",
+    "Showcase an existing software, AI/ML, data, hardware/IoT, research, or design project you have already built at your own Day-2 stall and compete for the dedicated Expo prize pool.",
   rules: [
-    "Dedicated booth area will be allocated to each approved student or team.",
-    "Each student or team may display one project per slot (1–4 members).",
-    "Participants must attend the expo and follow event coordinators’ instructions.",
-    "Prior registration must be completed before the event closes.",
+    "Student teams of 1–5 showcase their own existing project (coursework or prior builds allowed; at least 1 member at stall 9:00 AM–12:00 PM).",
+    "We provide 1 table, 2 chairs, power point, shared internet & stall card; bring demo device, A2 poster/standee, backup demo video & 1-page project sheet.",
+    "Judges visit stalls 9:30–11:00 AM (3-minute live demo + 2-minute Q&A); AI tools & open-source code/models allowed with disclosure.",
+    "Project Expo counts as a participant's 1 permitted SPARKON 2K26 event (companies & food stalls exhibit only and do not compete).",
   ],
-  foodNote: "Food stalls will be available on campus throughout both days of SPARKON 2K26.",
+  foodNote: "Food stalls will be open on campus across both event days (keep allotted walkways and areas clean).",
 };
 
 export const SCHEDULE_PHASES: SchedulePhase[] = [
   {
     number: "01",
     day: "Day 1 • Dec 21",
-    phase: "Technical Events (Datathon, AI Quiz, Hackathon)",
-    time: "Dec 21",
+    phase: "Reporting, Inauguration & Briefings",
+    time: "8:30 – 10:00 AM",
     detail:
-      "Check-in and Day-1 technical competitions across analytics, AI quizzing, and 3-hour rapid prototyping.",
+      "8:30–9:00 AM reporting & mandatory college ID check at event halls; 9:00–9:50 AM inauguration; 10:00 AM hall briefings.",
   },
   {
     number: "02",
     day: "Day 1 • Dec 21",
-    phase: "Non-Technical Events (E-Sports, Reel-Making, Debate)",
-    time: "Dec 21",
+    phase: "Day 1 Competitions & Judging",
+    time: "10:15 AM – 7:00 PM",
     detail:
-      "Parallel non-technical brackets, animated reel sprint, and AI-themed debate rounds. Food stalls open all day.",
+      "Datathon & Video Creation 10:15 AM–1:15 PM (judging 1:30–3:30 PM); Free Fire MAX from 10:30 AM; AI Quiz prelim 3:00–3:30 PM; AI Debate 4:00–6:00 PM; Hackathon 10:15 AM–5:15 PM (demos 5:30–7:00 PM).",
   },
   {
     number: "03",
     day: "Day 2 • Dec 22",
-    phase: "Student Innovation & Development Expo",
-    time: "9:00 AM – 3:00 PM",
+    phase: "Project Expo & Live Finals",
+    time: "8:00 AM – 12:00 PM",
     detail:
-      "Live booth showcase of student projects, working models, and practical AI applications for visitors and evaluators.",
+      "Exhibitor setup 8:00–8:45 AM; Project Expo 9:00 AM–12:00 PM (judging 9:30–11:00 AM); E-Sports Final 9:30–10:30 AM (big screen); AI Quiz Final 11:00–11:45 AM (main stage).",
   },
   {
     number: "04",
     day: "Day 2 • Dec 22",
     phase: "Prize Distribution & Closing Ceremony",
-    time: "1:30 PM – 3:00 PM",
+    time: "1:00 PM Onwards",
     detail:
-      "Tentative prize distribution for cash award winners and certificates for winners and participants.",
+      "12:00–1:00 PM lunch & sealed winners' lists handed over; 1:00 PM in-person prizes and certificates awarded for all events (absent winners forfeit).",
   },
 ];
 
@@ -298,21 +317,21 @@ export const PRIZES: PrizeTier[] = [
     rank: "Cash Prizes",
     amount: "₹21,000 TOTAL",
     ringLabel: "₹21,000 POOL • ₹21,000 POOL • ",
-    subtitle: "Cash awards across Day-1 & Day-2 winners",
+    subtitle: "Cash awards across all 6 Day-1 competitions & Project Expo",
     align: "right",
   },
   {
     rank: "Winner Honours",
     amount: "MERIT CERTIFICATES",
     ringLabel: "WINNER HONOURS • WINNER HONOURS • ",
-    subtitle: "Official merit certificates & recognition (Day 2, 1:30–3:00 PM)",
+    subtitle: "Awarded in person at the 1:00 PM Day-2 ceremony",
     align: "left",
   },
   {
     rank: "All Participants",
     amount: "CERTIFICATES",
     ringLabel: "PARTICIPATION • PARTICIPATION • ",
-    subtitle: "Official participation certificates for every registered builder",
+    subtitle: "Official participation certificates printed from registration data",
     align: "right",
   },
 ];
@@ -320,39 +339,39 @@ export const PRIZES: PrizeTier[] = [
 export const FAQS: FaqItem[] = [
   {
     number: "01",
-    question: "Can I join multiple competitions or combine one with the Day 2 Expo?",
+    question: "Can I enter multiple events or combine a competition with Project Expo?",
     answer:
-      "No—the Day-2 Student Innovation Expo counts as an official SPARKON 2K26 event alongside the 6 Day-1 competitions. Each participant can register for only 1 of the 7 events (either one Day-1 competition or the Day-2 Expo).",
+      "No — each participant may enter ONLY ONE of the 7 SPARKON 2K26 events (Datathon, AI Quiz, Hackathon, E-Sports: Free Fire MAX, Video Creation, AI Debate, or Project Expo), even if schedules do not overlap. Cross-college teams are welcome, and a valid physical or digital photo college ID is mandatory at reporting (8:30–9:00 AM).",
   },
   {
     number: "02",
-    question: "What are the team size limits for each event?",
+    question: "What are the revised team size limits in Rulebook v1.1?",
     answer:
-      "Datathon, Hackathon, and the Day-2 Student Expo allow 1–4 members; AI Quiz allows 1–2 members; E-Sports requires strictly 2 members; Reel-Making and Debate are solo (1 member).",
+      "Datathon: 1–4 members • AI Quiz (AIQ): Individual (1 member only) • Hackathon: 2–4 members • E-Sports (Free Fire MAX): 4 players + 1 optional substitute (4–5 members) • Video Creation: 1–3 members • AI Debate: 2 members fixed • Project Expo: 1–5 members.",
   },
   {
     number: "03",
-    question: "Who is organising SPARKON 2K26?",
+    question: "Who is organising SPARKON 2K26 and whom should we contact?",
     answer:
-      "SPARKON 2K26 is jointly organised by the Rotaract Club of Karpagam Academy of Higher Education (RI District 3206), AI Spark Club, and the Department of AI & Data Science at KAHE, Coimbatore.",
+      "SPARKON 2K26 is jointly organised by the Rotaract Club of Karpagam Academy of Higher Education (RI District 3206), AI Spark Club, and the Department of AI & Data Science at KAHE. Coordinators: Rtr. Sajad (69007 04801) and Rtr. Deepak (88386 67523), or email rackahe@gmail.com.",
   },
   {
     number: "04",
-    question: "What should I bring for Datathon, Hackathon, and Reel-Making?",
+    question: "What is the official AI tools policy across events?",
     answer:
-      "A laptop is mandatory for Datathon (SQL, Power BI, Excel, Python permitted) and recommended for Hackathon. For Reel-Making, realistic AI-generated video content is not permitted—animated content only (30–60s).",
+      "Datathon, Hackathon & Project Expo: AI tools allowed with mandatory disclosure (no pre-written competition code in Hackathon/Datathon). Video Creation: AI image/voice assets allowed with disclosure, but photorealistic AI video & voice clones are banned. AI Quiz & AI Debate: electronic devices and AI tools are strictly banned. Hacks/scripts are banned in E-Sports.",
   },
   {
     number: "05",
-    question: "Will food be available on campus during both days?",
+    question: "What do we need to bring on event days and will food be available?",
     answer:
-      "Yes! Food stalls will be available on campus throughout both event days (December 21 & 22, 2026).",
+      "Bring your college ID, charged laptops/chargers/extension boards & mobile hotspot backup for Datathon, Hackathon, Video Creation, or Project Expo (Power BI Desktop requires Windows). E-Sports squads bring phones with updated Free Fire MAX & power banks. Food stalls will be open on campus on both days.",
   },
   {
     number: "06",
-    question: "When do registrations close and when are prizes awarded?",
+    question: "What is the registration fee, deadline, and Day 2 prize rule?",
     answer:
-      "Online registrations close on 19 December 2026. Cash prizes are proposed for winners, and certificates are provided to winners and participants during Day 2 prize distribution (tentatively 1:30 PM – 3:00 PM on Dec 22).",
+      "Registration closes on 19 December 2026 and the fee is ₹100 per participant (₹21,000 total prize pool). Prize distribution starts at 1:00 PM on Day 2 (December 22) — finalists must report on time and winners must be present in person, or prizes forfeit to the next-ranked team.",
   },
 ];
 
@@ -360,5 +379,5 @@ export const SOCIALS = {
   instagram: "#partners",
   linkedin: "#partners",
   github: "#partners",
-  email: "mailto:hello@sparkon-kahe.example",
+  email: "mailto:rackahe@gmail.com",
 };

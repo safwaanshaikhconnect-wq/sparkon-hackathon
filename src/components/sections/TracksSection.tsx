@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { COMPETITIONS, type CompetitionCategory } from "@/lib/data";
 import { KineticButton } from "@/components/shared/KineticButton";
+import { RulebookDownloadButton } from "@/components/shared/RulebookDownloadButton";
 
 type FilterOption = "All" | CompetitionCategory;
 
@@ -181,37 +182,42 @@ export function TracksSection() {
             </h2>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <p className="text-xs sm:text-sm text-[var(--muted)] max-w-sm leading-relaxed">
-              Choose <span className="text-[var(--fg)] font-semibold">1 of 6</span>{" "}
-              Day-1 competitions—you can also add the Day-2 Student Expo.
+              Choose{" "}
+              <span className="text-[var(--fg)] font-semibold">1 of 7</span>{" "}
+              SPARKON 2K26 events — either one Day-1 competition or the Day-2
+              Project Expo.
             </p>
-            <div
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] p-1 self-start sm:self-auto"
-              role="group"
-              aria-label="Filter Day 1 events by category"
-            >
-              {(["All", "Technical", "Non-Technical"] as const).map((opt) => {
-                const count =
-                  opt === "All"
-                    ? COMPETITIONS.length
-                    : COMPETITIONS.filter((c) => c.category === opt).length;
-                const active = filter === opt;
-                return (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => handleFilterChange(opt)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                      active
-                        ? "bg-[var(--lime)] text-[#111111]"
-                        : "text-[var(--muted)] hover:text-[var(--fg)]"
-                    }`}
-                  >
-                    {opt} ({count})
-                  </button>
-                );
-              })}
+            <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+              <div
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--surface)] p-1"
+                role="group"
+                aria-label="Filter Day 1 events by category"
+              >
+                {(["All", "Technical", "Non-Technical"] as const).map((opt) => {
+                  const count =
+                    opt === "All"
+                      ? COMPETITIONS.length
+                      : COMPETITIONS.filter((c) => c.category === opt).length;
+                  const active = filter === opt;
+                  return (
+                    <button
+                      key={opt}
+                      type="button"
+                      onClick={() => handleFilterChange(opt)}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                        active
+                          ? "bg-[var(--lime)] text-[#111111]"
+                          : "text-[var(--muted)] hover:text-[var(--fg)]"
+                      }`}
+                    >
+                      {opt} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+              <RulebookDownloadButton variant="pill" label="Rulebook PDF" />
             </div>
           </div>
         </div>

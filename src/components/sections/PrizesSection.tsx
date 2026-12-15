@@ -300,9 +300,8 @@ export function PrizesSection() {
           </div>
 
           <p className="text-xs sm:text-sm text-[var(--muted)] max-w-sm">
-            Prizes are handed out on Day 2 during prize distribution (tentatively
-            1:30 PM &ndash; 3:00 PM), with certificates for all winners &amp;
-            participants.
+            Prizes &amp; certificates are awarded in person at 1:00 PM on Day 2
+            (December 22). Absent winners forfeit to the next-ranked team.
           </p>
         </div>
 

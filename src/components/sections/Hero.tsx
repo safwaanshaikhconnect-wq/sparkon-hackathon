@@ -7,6 +7,7 @@ import { Zap } from "lucide-react";
 import { EVENT } from "@/lib/data";
 import { HeroSparkonCube } from "@/components/shared/Logos";
 import { KineticButton } from "@/components/shared/KineticButton";
+import { RulebookDownloadButton } from "@/components/shared/RulebookDownloadButton";
 import { useLenis } from "@/components/layout/SmoothScroll";
 
 export function Hero() {
@@ -255,6 +256,7 @@ export function Hero() {
           <KineticButton variant="primary" href="/register">
             Register Now
           </KineticButton>
+          <RulebookDownloadButton variant="outline" label="Rulebook PDF" />
         </div>
       </div>
 

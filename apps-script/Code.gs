@@ -1,21 +1,25 @@
 /**
- * SPARKON 2K26 — Google Apps Script Common Registration Backend
+ * SPARKON 2K26 — Google Apps Script Common Registration Backend (Rulebook v1.1)
  *
- * Event: SPARKON 2K26 (Two-Day Inter-College Events & Innovation Expo)
+ * Event: SPARKON 2K26 (Two-Day Inter-College Events & Project Expo)
  * Dates: December 21 & 22, 2026 | Venue: KAHE, Coimbatore
  * Organisers: Rotaract Club of KAHE x AI Spark Club x Department of AI & DS
  * Deadline: 19 December 2026, 23:59:59 IST (Asia/Kolkata)
- * Fee: Rs. 100 per person (computed server-side from team size)
+ * Fee: Rs. 100 per person (computed server-side from team size, 1 to 5 members)
  *
- * Rule: The Day-2 Student Innovation Expo counts as an event alongside the 6 Day-1
- * competitions. Each participant can register for ONLY ONE of the 7 events.
+ * Rule: The Day-2 Project Expo counts as an event alongside the 6 Day-1 competitions.
+ * Each participant can register for ONLY ONE of the 7 events.
+ *
+ * Modes:
+ *  - PAYMENT_REQUIRED = false (default): Accepts registrations immediately as "Awaiting Payment"
+ *    OR accepts complete payment proof. Later, teams submit proof via action="confirm_payment".
+ *  - PAYMENT_REQUIRED = true: Requires Transaction ID + JPG/PNG screenshot at registration.
  *
  * Deployment:
  *  - Paste into script.google.com bound to your Google Sheet (or set SPREADSHEET_ID Script Property)
  *  - Set Script Property SHARED_TOKEN (required)
- *  - Optional Script Property PAYMENT_FOLDER_ID (Google Drive folder ID for screenshots)
+ *  - Optional Script Properties: PAYMENT_FOLDER_ID, PAYMENT_REQUIRED ("false" | "true")
  *  - Deploy as Web App: Execute as "Me", Who has access "Anyone"
- *    (You will be asked once to authorize Google Drive access for saving screenshots.)
  */
 
 var DEFAULT_CAPACITY = 200;
@@ -53,6 +57,9 @@ var HEADERS = [
   "Member 4 Name",
   "Member 4 Phone",
   "Member 4 Email",
+  "Member 5 Name",
+  "Member 5 Phone",
+  "Member 5 Email",
   "Amount (INR)",
   "Payment Status",
   "Payment Reference",
@@ -73,42 +80,42 @@ var EVENT_RULES = {
     category: "Day 1 — Technical",
     sheetTab: "AI Quiz",
     min: 1,
-    max: 2,
+    max: 1,
   },
   hackathon: {
     title: "Hackathon",
     category: "Day 1 — Technical",
     sheetTab: "Hackathon",
-    min: 1,
+    min: 2,
     max: 4,
   },
   esports: {
-    title: "E-Sports",
+    title: "E-Sports: Free Fire MAX",
     category: "Day 1 — Non-Technical",
     sheetTab: "E-Sports",
-    min: 2,
-    max: 2,
+    min: 4,
+    max: 5,
   },
   "reel-making": {
-    title: "Video Creation — Reel-Making",
+    title: "Video Creation",
     category: "Day 1 — Non-Technical",
     sheetTab: "Reel-Making",
     min: 1,
-    max: 1,
+    max: 3,
   },
   debate: {
-    title: "Debate Competition",
+    title: "AI Debate",
     category: "Day 1 — Non-Technical",
     sheetTab: "Debate",
-    min: 1,
-    max: 1,
+    min: 2,
+    max: 2,
   },
   expo: {
-    title: "Student Innovation & Development Expo",
+    title: "Project Expo",
     category: "Day 2 — Expo",
     sheetTab: "Student Expo",
     min: 1,
-    max: 4,
+    max: 5,
   },
 };
 
@@ -148,6 +155,11 @@ function getConfig_() {
       ? String(rawFolderId).trim()
       : "";
 
+  var rawPayReq = props.getProperty("PAYMENT_REQUIRED");
+  var payReqNorm = rawPayReq ? String(rawPayReq).trim().toLowerCase() : "false";
+  var paymentRequired =
+    payReqNorm === "true" || payReqNorm === "1" || payReqNorm === "yes";
+
   var rawToken = props.getProperty("SHARED_TOKEN");
   var sharedToken =
     rawToken && String(rawToken).trim() ? String(rawToken).trim() : "";
@@ -166,6 +178,7 @@ function getConfig_() {
     sheetName: sheetName,
     spreadsheetId: spreadsheetId,
     paymentFolderId: paymentFolderId,
+    paymentRequired: paymentRequired,
     sharedToken: sharedToken,
     registrationOpen: registrationOpen,
   };
@@ -197,11 +210,11 @@ function getOrInitTab_(ss, tabName) {
   } else {
     var firstRow = sheet.getRange(1, 1, 1, HEADERS.length).getValues()[0];
     var col3Header = String(firstRow[2] || "").trim();
-    var col28Header = String(firstRow[27] || "").trim();
+    var col31Header = String(firstRow[30] || "").trim();
     if (
       String(firstRow[0] || "").trim() === "" ||
       (lastRow === 1 &&
-        (col3Header !== "Event Category" || col28Header !== "Payment Proof"))
+        (col3Header !== "Event Category" || col31Header !== "Payment Proof"))
     ) {
       sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]);
       sheet.setFrozenRows(1);
@@ -221,6 +234,19 @@ function appendRowAsText_(sheet, rowValues) {
   var rowRange = sheet.getRange(nextRowIndex, 1, 1, HEADERS.length);
   rowRange.setNumberFormat("@");
   rowRange.setValues([rowValues]);
+}
+
+function findEventTabByTitle_(eventName) {
+  var target = String(eventName || "").trim().toLowerCase();
+  for (var key in EVENT_RULES) {
+    if (
+      Object.prototype.hasOwnProperty.call(EVENT_RULES, key) &&
+      EVENT_RULES[key].title.toLowerCase() === target
+    ) {
+      return EVENT_RULES[key].sheetTab;
+    }
+  }
+  return "";
 }
 
 /**
@@ -293,7 +319,52 @@ function jsonResponse_(obj) {
   );
 }
 
-function validatePayload_(payload) {
+function validatePaymentFields_(payload, fieldErrors) {
+  var transactionId = String((payload && payload.transactionId) || "")
+    .trim()
+    .replace(/\s+/g, "");
+  if (!transactionId) {
+    fieldErrors.transactionId = "Transaction ID / UTR number is required.";
+  } else if (!/^[A-Za-z0-9\-_/]{6,64}$/.test(transactionId)) {
+    fieldErrors.transactionId =
+      "Enter a valid Transaction ID (6-64 letters, numbers, -, _, or /).";
+  }
+
+  var proofIn =
+    payload && payload.paymentProof && typeof payload.paymentProof === "object"
+      ? payload.paymentProof
+      : null;
+  var proofMime = proofIn
+    ? String(proofIn.mimeType || "").trim().toLowerCase()
+    : "";
+  var proofBase64 = proofIn
+    ? String(proofIn.base64 || "").replace(/\s+/g, "")
+    : "";
+  var proofFileName = proofIn ? String(proofIn.fileName || "").trim() : "";
+
+  if (!proofBase64) {
+    fieldErrors.paymentProof =
+      "Please upload your payment screenshot (JPG or PNG).";
+  } else if (proofMime !== "image/jpeg" && proofMime !== "image/png") {
+    fieldErrors.paymentProof = "Only JPG or PNG screenshots are allowed.";
+  } else if (proofBase64.length > MAX_PAYMENT_BASE64_LEN) {
+    fieldErrors.paymentProof =
+      "Payment screenshot is too large. Please upload a smaller JPG or PNG.";
+  } else if (!/^[A-Za-z0-9+/]+={0,2}$/.test(proofBase64)) {
+    fieldErrors.paymentProof = "Invalid payment screenshot encoding.";
+  }
+
+  return {
+    transactionId: transactionId,
+    paymentProof: {
+      fileName: proofFileName || "payment_proof",
+      mimeType: proofMime,
+      base64: proofBase64,
+    },
+  };
+}
+
+function validatePayload_(payload, paymentRequired) {
   var fieldErrors = {};
 
   if (!payload || typeof payload !== "object") {
@@ -328,7 +399,7 @@ function validatePayload_(payload) {
   }
 
   var minAllowed = eventRule ? eventRule.min : 1;
-  var maxAllowed = eventRule ? eventRule.max : 4;
+  var maxAllowed = eventRule ? eventRule.max : 5;
 
   var teamSize = Number(payload.teamSize);
   if (
@@ -507,37 +578,22 @@ function validatePayload_(payload) {
     }
   }
 
-  // Payment fields: Transaction ID + JPG/PNG screenshot
-  var transactionId = String(payload.transactionId || "")
-    .trim()
-    .replace(/\s+/g, "");
-  if (!transactionId) {
-    fieldErrors.transactionId = "Transaction ID / UTR number is required.";
-  } else if (!/^[A-Za-z0-9\-_/]{6,64}$/.test(transactionId)) {
-    fieldErrors.transactionId =
-      "Enter a valid Transaction ID (6-64 letters, numbers, -, _, or /).";
-  }
-
-  var proofIn =
+  var rawTxnCheck = String(payload.transactionId || "").trim();
+  var rawProofBase64Check =
     payload.paymentProof && typeof payload.paymentProof === "object"
-      ? payload.paymentProof
-      : null;
-  var proofMime = proofIn ? String(proofIn.mimeType || "").trim().toLowerCase() : "";
-  var proofBase64 = proofIn
-    ? String(proofIn.base64 || "").replace(/\s+/g, "")
-    : "";
-  var proofFileName = proofIn ? String(proofIn.fileName || "").trim() : "";
+      ? String(payload.paymentProof.base64 || "").trim()
+      : "";
+  var hasAnyPayment = Boolean(rawTxnCheck || rawProofBase64Check);
 
-  if (!proofBase64) {
-    fieldErrors.paymentProof =
-      "Please upload your payment screenshot (JPG or PNG).";
-  } else if (proofMime !== "image/jpeg" && proofMime !== "image/png") {
-    fieldErrors.paymentProof = "Only JPG or PNG screenshots are allowed.";
-  } else if (proofBase64.length > MAX_PAYMENT_BASE64_LEN) {
-    fieldErrors.paymentProof =
-      "Payment screenshot is too large. Please upload a smaller JPG or PNG.";
-  } else if (!/^[A-Za-z0-9+/]+={0,2}$/.test(proofBase64)) {
-    fieldErrors.paymentProof = "Invalid payment screenshot encoding.";
+  var paymentStatus = "Awaiting Payment";
+  var transactionId = "";
+  var paymentProof = null;
+
+  if (paymentRequired || hasAnyPayment) {
+    var parsedPayment = validatePaymentFields_(payload, fieldErrors);
+    transactionId = parsedPayment.transactionId;
+    paymentProof = parsedPayment.paymentProof;
+    paymentStatus = "Pending Verification";
   }
 
   if (payload.consent !== true) {
@@ -573,12 +629,9 @@ function validatePayload_(payload) {
       yearOfStudy: yearOfStudy,
       teamSize: teamSize,
       amountInr: amountInr,
+      paymentStatus: paymentStatus,
       transactionId: transactionId,
-      paymentProof: {
-        fileName: proofFileName || "payment_proof",
-        mimeType: proofMime,
-        base64: proofBase64,
-      },
+      paymentProof: paymentProof,
       leader: {
         fullName: leaderName,
         phone: leaderPhone,
@@ -593,7 +646,9 @@ function validatePayload_(payload) {
 function authorizeDrive() {
   var cfg = getConfig_();
   var folder = getOrCreatePaymentFolder_(cfg);
-  Logger.log("Drive access OK! Folder: " + folder.getName() + " (" + folder.getUrl() + ")");
+  Logger.log(
+    "Drive access OK! Folder: " + folder.getName() + " (" + folder.getUrl() + ")"
+  );
 }
 
 function getOrCreatePaymentFolder_(cfg) {
@@ -654,11 +709,11 @@ function generateNextRegistrationId_(rows) {
 
 function sendLeaderConfirmationEmail_(regId, team) {
   try {
-    var subject = "SPARKON 2K26 — Registration Received (" + regId + ")";
+    var subject = "SPARKON 2K26 — Registration Confirmed (" + regId + ")";
     var lines = [
       "Hello " + team.leader.fullName + ",",
       "",
-      "Your registration for SPARKON 2K26 has been received!",
+      "Your registration for SPARKON 2K26 has been recorded!",
       "",
       "Registration ID: " + regId,
       "Event: " + team.eventName + " (" + team.eventCategory + ")",
@@ -669,12 +724,29 @@ function sendLeaderConfirmationEmail_(regId, team) {
     lines.push(
       "Entry / Team Name: " + team.teamName,
       "Participants: " + team.teamSize,
-      "Amount: Rs. " + team.amountInr + " (Rs. " + FEE_PER_PERSON_INR + " per person)",
-      "Transaction ID: " + team.transactionId,
-      "Dates: December 21 & 22, 2026",
-      "Venue: Karpagam Academy of Higher Education (KAHE), Coimbatore",
+      "Registration Fee: Rs. " +
+        team.amountInr +
+        " (Rs. " +
+        FEE_PER_PERSON_INR +
+        " per person)"
+    );
+    if (team.transactionId) {
+      lines.push(
+        "Transaction ID: " + team.transactionId,
+        "Payment Status: Pending Verification"
+      );
+    } else {
+      lines.push(
+        "Payment Status: Awaiting Payment",
+        "",
+        "We will share the payment link via email and WhatsApp shortly so you can confirm your payment."
+      );
+    }
+    lines.push(
       "",
-      "Your payment proof has been received and is pending verification.",
+      "Dates: December 21 & 22, 2026 (Reporting 8:30–9:00 AM with College ID)",
+      "Venue: Karpagam Academy of Higher Education (KAHE), Coimbatore",
+      "Coordinators: Rtr. Sajad (69007 04801) • Rtr. Deepak (88386 67523)",
       "",
       "Best regards,",
       "SPARKON 2K26 Team",
@@ -691,11 +763,260 @@ function sendLeaderConfirmationEmail_(regId, team) {
   }
 }
 
+function sendPaymentProofEmail_(
+  regId,
+  leaderEmail,
+  leaderName,
+  teamName,
+  eventName,
+  amountInr,
+  transactionId
+) {
+  try {
+    var subject = "SPARKON 2K26 — Payment Proof Received (" + regId + ")";
+    var body = [
+      "Hello " + (leaderName || "Participant") + ",",
+      "",
+      "We have received your payment proof for SPARKON 2K26!",
+      "",
+      "Registration ID: " + regId,
+      "Event: " + eventName,
+      "Entry / Team Name: " + teamName,
+      "Amount: Rs. " + amountInr,
+      "Transaction ID: " + transactionId,
+      "Status: Pending Verification",
+      "",
+      "See you on December 21 & 22 at KAHE, Coimbatore (Reporting 8:30–9:00 AM with College ID)!",
+      "",
+      "Best regards,",
+      "SPARKON 2K26 Team",
+    ].join("\n");
+
+    MailApp.sendEmail({
+      to: leaderEmail,
+      subject: subject,
+      body: body,
+    });
+  } catch (err) {
+    Logger.log("MailApp confirm_payment email error: " + err);
+  }
+}
+
+function handleConfirmPayment_(cfg, payload) {
+  var fieldErrors = {};
+
+  var registrationId = String((payload && payload.registrationId) || "")
+    .trim()
+    .toUpperCase();
+  if (!registrationId) {
+    fieldErrors.registrationId =
+      "Registration ID is required (e.g. SPK-0001).";
+  } else if (!/^SPK-\d{4,}$/i.test(registrationId)) {
+    fieldErrors.registrationId =
+      "Enter a valid Registration ID like SPK-0001.";
+  }
+
+  var leaderEmail = normalizeEmail_(payload && payload.leaderEmail);
+  if (!leaderEmail || !isValidEmail_(leaderEmail)) {
+    fieldErrors.leaderEmail = "Please enter the registered email address.";
+  }
+
+  var parsedPayment = validatePaymentFields_(payload, fieldErrors);
+
+  var keys = Object.keys(fieldErrors);
+  if (keys.length > 0) {
+    return jsonResponse_({
+      ok: false,
+      code: "VALIDATION_ERROR",
+      field: keys[0],
+      fieldErrors: fieldErrors,
+      message: fieldErrors[keys[0]] || "Please check the highlighted fields.",
+    });
+  }
+
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(LOCK_TIMEOUT_MS);
+  } catch (err) {
+    return jsonResponse_({
+      ok: false,
+      code: "BUSY",
+      message: "Server is busy. Please retry in a few seconds.",
+    });
+  }
+
+  var canonicalId = "";
+  var teamName = "";
+  var eventName = "";
+  var leaderName = "";
+  var amountInr = FEE_PER_PERSON_INR;
+
+  try {
+    var ss = getSpreadsheet_(cfg);
+    var sheet = getOrInitTab_(ss, cfg.sheetName);
+    var rows = getDataRows_(sheet);
+
+    var matchIdx = -1;
+    var targetTxnLower = parsedPayment.transactionId.toLowerCase();
+
+    for (var r = 0; r < rows.length; r++) {
+      var rId = String(rows[r][1] || "").trim().toUpperCase();
+      var rEmail = normalizeEmail_(rows[r][14]);
+      if (rId === registrationId && rEmail === leaderEmail) {
+        matchIdx = r;
+        break;
+      }
+    }
+
+    if (matchIdx === -1) {
+      return jsonResponse_({
+        ok: false,
+        code: "NOT_FOUND",
+        field: "registrationId",
+        message:
+          "No registration matched that Registration ID and Email. Please check your confirmation details.",
+      });
+    }
+
+    var matchedRow = rows[matchIdx];
+    canonicalId = String(matchedRow[1] || "").trim().toUpperCase();
+    eventName = String(matchedRow[3] || "").trim();
+    teamName = String(matchedRow[5] || "").trim();
+    leaderName = String(matchedRow[12] || "").trim();
+    amountInr =
+      Number(matchedRow[27]) ||
+      (Number(matchedRow[11]) || 1) * FEE_PER_PERSON_INR;
+
+    var existingStatus = String(matchedRow[28] || "").trim();
+    var existingTxn = String(matchedRow[29] || "")
+      .replace(/^'/, "")
+      .trim();
+
+    if (existingTxn && existingTxn.toLowerCase() === targetTxnLower) {
+      return jsonResponse_({
+        ok: true,
+        deduped: true,
+        registrationId: canonicalId,
+        teamName: teamName,
+        eventName: eventName,
+        amountInr: amountInr,
+        transactionId: existingTxn,
+        paymentStatus: existingStatus || "Pending Verification",
+        message: "Payment proof is already recorded for " + canonicalId + ".",
+      });
+    }
+
+    var statusLower = existingStatus.toLowerCase();
+    if (
+      existingTxn !== "" ||
+      statusLower === "verified" ||
+      statusLower === "pending verification"
+    ) {
+      return jsonResponse_({
+        ok: false,
+        code: "ALREADY_SUBMITTED",
+        message:
+          "Payment proof has already been submitted for " +
+          canonicalId +
+          ". Contact the organisers if you need a correction.",
+      });
+    }
+
+    for (var t = 0; t < rows.length; t++) {
+      var rowTxnLower = String(rows[t][29] || "")
+        .replace(/^'/, "")
+        .trim()
+        .toLowerCase();
+      if (rowTxnLower && rowTxnLower === targetTxnLower) {
+        return jsonResponse_({
+          ok: false,
+          code: "DUPLICATE_TRANSACTION",
+          field: "transactionId",
+          message:
+            "This Transaction ID has already been used for another registration.",
+        });
+      }
+    }
+
+    var proofUrl = "";
+    try {
+      proofUrl = savePaymentProofToDrive_(cfg, canonicalId, {
+        teamName: teamName,
+        transactionId: parsedPayment.transactionId,
+        paymentProof: parsedPayment.paymentProof,
+      });
+    } catch (uploadErr) {
+      Logger.log("Drive upload error (confirm_payment): " + uploadErr);
+      var errDetail =
+        uploadErr && uploadErr.message ? uploadErr.message : String(uploadErr);
+      return jsonResponse_({
+        ok: false,
+        code: "UPLOAD_ERROR",
+        message:
+          "Could not save payment screenshot (" + errDetail + "). Please retry.",
+      });
+    }
+
+    var paymentUpdate = [
+      "Pending Verification",
+      sanitizeCell_(parsedPayment.transactionId),
+      proofUrl,
+    ];
+
+    var masterRange = sheet.getRange(matchIdx + 2, 29, 1, 3);
+    masterRange.setNumberFormat("@");
+    masterRange.setValues([paymentUpdate]);
+
+    // Mirror update into the matching event-wise tab if present
+    var eventTab = findEventTabByTitle_(eventName);
+    if (eventTab && eventTab !== cfg.sheetName) {
+      var eventSheet = ss.getSheetByName(eventTab);
+      if (eventSheet) {
+        var eventRows = getDataRows_(eventSheet);
+        for (var er = 0; er < eventRows.length; er++) {
+          if (
+            String(eventRows[er][1] || "").trim().toUpperCase() === canonicalId
+          ) {
+            var evRange = eventSheet.getRange(er + 2, 29, 1, 3);
+            evRange.setNumberFormat("@");
+            evRange.setValues([paymentUpdate]);
+            break;
+          }
+        }
+      }
+    }
+
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+
+  sendPaymentProofEmail_(
+    canonicalId,
+    leaderEmail,
+    leaderName,
+    teamName,
+    eventName,
+    amountInr,
+    parsedPayment.transactionId
+  );
+
+  return jsonResponse_({
+    ok: true,
+    registrationId: canonicalId,
+    teamName: teamName,
+    eventName: eventName,
+    amountInr: amountInr,
+    transactionId: parsedPayment.transactionId,
+    paymentStatus: "Pending Verification",
+    message: "Payment proof submitted successfully!",
+  });
+}
+
 function doGet() {
   try {
     var cfg = getConfig_();
-    var ss = getSpreadsheet_(cfg);
-    var sheet = getOrInitTab_(ss, cfg.sheetName);
+    var sheet = getSheet_(cfg);
     var rows = getDataRows_(sheet);
     var registered = countRegistered_(rows);
     var spotsLeft = Math.max(0, cfg.capacity - registered);
@@ -780,7 +1101,14 @@ function doPost(e) {
     });
   }
 
-  var validation = validatePayload_(payload);
+  var action = String((payload && payload.action) || "register")
+    .trim()
+    .toLowerCase();
+  if (action === "confirm_payment") {
+    return handleConfirmPayment_(cfg, payload);
+  }
+
+  var validation = validatePayload_(payload, cfg.paymentRequired);
   if (!validation.valid) {
     return jsonResponse_({
       ok: false,
@@ -819,15 +1147,19 @@ function doPost(e) {
     if (team.submissionKey) {
       var idempotencyMarker = "idempotency:" + team.submissionKey;
       for (var i = 0; i < rows.length; i++) {
-        var rowNotes = String(rows[i][28] || "");
+        var rowNotes = String(rows[i][31] || "");
         if (rowNotes.indexOf(idempotencyMarker) !== -1) {
           var existingId = String(rows[i][1] || "").trim();
           var existingTeam = String(rows[i][5] || "").trim();
+          var existingPayStatus = String(rows[i][28] || "").trim();
           return jsonResponse_({
             ok: true,
             deduped: true,
             registrationId: existingId,
             teamName: existingTeam,
+            eventName: team.eventName,
+            amountInr: team.amountInr,
+            paymentStatus: existingPayStatus || team.paymentStatus,
             registered: registered,
             capacity: cfg.capacity,
             spotsLeft: Math.max(0, cfg.capacity - registered),
@@ -884,7 +1216,7 @@ function doPost(e) {
       var rowProjLower = String(rows[r][4] || "").trim().toLowerCase();
       var rowTeamLower = String(rows[r][5] || "").trim().toLowerCase();
       var rowEmailLower = String(rows[r][14] || "").trim().toLowerCase();
-      var rowTxnLower = String(rows[r][26] || "")
+      var rowTxnLower = String(rows[r][29] || "")
         .replace(/^'/, "")
         .trim()
         .toLowerCase();
@@ -899,7 +1231,7 @@ function doPost(e) {
         });
       }
 
-      if (rowTxnLower && rowTxnLower === targetTxnLower) {
+      if (targetTxnLower && rowTxnLower && rowTxnLower === targetTxnLower) {
         return jsonResponse_({
           ok: false,
           code: "DUPLICATE_TRANSACTION",
@@ -946,20 +1278,24 @@ function doPost(e) {
       }
     }
 
-    // 5. Generate sequential ID & save payment screenshot to Drive inside lock
+    // 5. Generate sequential ID & optionally upload payment proof to Drive inside lock
     regId = generateNextRegistrationId_(rows);
 
     var proofUrl = "";
-    try {
-      proofUrl = savePaymentProofToDrive_(cfg, regId, team);
-    } catch (uploadErr) {
-      Logger.log("Drive upload error: " + uploadErr);
-      var errDetail = uploadErr && uploadErr.message ? uploadErr.message : String(uploadErr);
-      return jsonResponse_({
-        ok: false,
-        code: "UPLOAD_ERROR",
-        message: "Could not save payment screenshot (" + errDetail + "). Please retry.",
-      });
+    if (team.paymentProof) {
+      try {
+        proofUrl = savePaymentProofToDrive_(cfg, regId, team);
+      } catch (uploadErr) {
+        Logger.log("Drive upload error: " + uploadErr);
+        var errDetail =
+          uploadErr && uploadErr.message ? uploadErr.message : String(uploadErr);
+        return jsonResponse_({
+          ok: false,
+          code: "UPLOAD_ERROR",
+          message:
+            "Could not save payment screenshot (" + errDetail + "). Please retry.",
+        });
+      }
     }
 
     var timestampIst = Utilities.formatDate(
@@ -971,6 +1307,7 @@ function doPost(e) {
     var m2 = team.members[0] || { fullName: "", phone: "", email: "" };
     var m3 = team.members[1] || { fullName: "", phone: "", email: "" };
     var m4 = team.members[2] || { fullName: "", phone: "", email: "" };
+    var m5 = team.members[3] || { fullName: "", phone: "", email: "" };
 
     var rowValues = [
       timestampIst,
@@ -997,8 +1334,11 @@ function doPost(e) {
       sanitizeCell_(m4.fullName),
       m4.phone,
       m4.email,
+      sanitizeCell_(m5.fullName),
+      m5.phone,
+      m5.email,
       team.amountInr,
-      "Pending Verification",
+      team.paymentStatus,
       sanitizeCell_(team.transactionId),
       proofUrl,
       team.submissionKey ? "idempotency:" + team.submissionKey : "",
@@ -1006,7 +1346,6 @@ function doPost(e) {
 
     appendRowAsText_(sheet, rowValues);
 
-    // Also mirror the entry into its dedicated event-wise tab in the same spreadsheet
     if (team.eventSheetTab && team.eventSheetTab !== cfg.sheetName) {
       var eventSheet = getOrInitTab_(ss, team.eventSheetTab);
       appendRowAsText_(eventSheet, rowValues);
@@ -1025,9 +1364,12 @@ function doPost(e) {
     ok: true,
     registrationId: regId,
     teamName: team.teamName,
+    eventName: team.eventName,
+    amountInr: team.amountInr,
+    paymentStatus: team.paymentStatus,
     registered: newRegisteredCount,
     capacity: cfg.capacity,
     spotsLeft: Math.max(0, cfg.capacity - newRegisteredCount),
-    message: "Registration received!",
+    message: "Registration confirmed!",
   });
 }

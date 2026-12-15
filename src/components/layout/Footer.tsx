@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ChevronRight, Github, Instagram, Linkedin, Mail } from "lucide-react";
-import { EVENT, HOSTS, SOCIALS } from "@/lib/data";
+import { EVENT, HOSTS, CONTACTS, SOCIALS } from "@/lib/data";
 import { useLenis } from "@/components/layout/SmoothScroll";
 import {
   AiSparkPlaceholderLogo,
@@ -14,6 +14,7 @@ import {
   RotaractPlaceholderLogo,
   SparkonLogoMark,
 } from "@/components/shared/Logos";
+import { RulebookDownloadButton } from "@/components/shared/RulebookDownloadButton";
 import { SafiiSignature } from "@/components/shared/SafiiSignature";
 
 const FOOTER_LINKS = [
@@ -150,7 +151,30 @@ export function Footer() {
                 </ul>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <RulebookDownloadButton
+                    variant="pill"
+                    label="Rulebook (PDF)"
+                  />
+                </div>
+                <div className="text-xs text-[var(--muted)] space-y-1">
+                  <p className="font-semibold text-[var(--fg)]">
+                    Coordinators &amp; Queries
+                  </p>
+                  <p>
+                    {CONTACTS.coordinators.map((c) => `${c.name}: ${c.phone}`).join(" • ")}
+                  </p>
+                  <p>
+                    <a
+                      href={SOCIALS.email}
+                      className="text-[var(--lime)] hover:underline"
+                    >
+                      {CONTACTS.email}
+                    </a>
+                  </p>
+                </div>
+                <div className="flex items-center gap-3">
                 <a
                   href={SOCIALS.instagram}
                   aria-label="Instagram"
@@ -177,8 +201,9 @@ export function Footer() {
                   aria-label="Email"
                   className="w-9 h-9 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] flex items-center justify-center text-[var(--muted)] hover:text-[var(--lime)] hover:border-[var(--border-lime)] transition-colors"
                 >
-                  <Mail size={16} />
-                </a>
+                    <Mail size={16} />
+                  </a>
+                </div>
               </div>
             </div>
 

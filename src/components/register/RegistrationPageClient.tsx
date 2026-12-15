@@ -49,6 +49,7 @@ import {
   type StatusFetchResult,
 } from "@/lib/registration-api";
 import { KineticButton } from "@/components/shared/KineticButton";
+import { RulebookDownloadButton } from "@/components/shared/RulebookDownloadButton";
 import { DiscardConfirmModal } from "@/components/register/DiscardConfirmModal";
 import { processPaymentScreenshot } from "@/lib/payment-image";
 
@@ -58,6 +59,7 @@ interface SuccessReceipt {
   participationSummary: string;
   transactionId: string;
   totalAmountInr: number;
+  paymentStatus: "Awaiting Payment" | "Pending Verification";
 }
 
 type PendingDiscardAction =
@@ -296,6 +298,11 @@ export function RegistrationPageClient() {
               typeof parsed.totalAmountInr === "number"
                 ? parsed.totalAmountInr
                 : 0,
+            paymentStatus:
+              parsed.paymentStatus ??
+              (parsed.transactionId
+                ? "Pending Verification"
+                : "Awaiting Payment"),
           });
           return;
         }
@@ -399,18 +406,20 @@ export function RegistrationPageClient() {
   );
 
   const isExpo = formData.eventId === "expo";
+  const requirePayment = REGISTRATION_CONFIG.paymentMode === "required";
 
   const steps = useMemo<StepId[]>(() => {
     const list: StepId[] = ["event", "you"];
     if (bounds.max > 1) list.push("team");
     if (isExpo) list.push("expo");
-    list.push("payment", "review");
+    if (requirePayment) list.push("payment");
+    list.push("review");
     return list;
-  }, [bounds.max, isExpo]);
+  }, [bounds.max, isExpo, requirePayment]);
 
   const clientErrors = useMemo(
-    () => validateRegistrationForm(formData),
-    [formData]
+    () => validateRegistrationForm(formData, { requirePayment }),
+    [formData, requirePayment]
   );
 
   const visibleErrors: FieldErrors = useMemo(() => {
@@ -627,7 +636,7 @@ export function RegistrationPageClient() {
     setBannerError(null);
     setServerErrors({});
 
-    const errors = validateRegistrationForm(formData);
+    const errors = validateRegistrationForm(formData, { requirePayment });
     if (Object.keys(errors).length > 0) {
       focusFirstError(errors);
       return;
@@ -638,12 +647,16 @@ export function RegistrationPageClient() {
     }
 
     const elapsedMs = Math.max(0, Date.now() - loadedAtRef.current);
-    const payload = buildSubmissionPayload(formData, {
-      token: REGISTRATION_CONFIG.sharedToken,
-      submissionKey: submissionKeyRef.current,
-      elapsedMs,
-      honeypot,
-    });
+    const payload = buildSubmissionPayload(
+      formData,
+      {
+        token: REGISTRATION_CONFIG.sharedToken,
+        submissionKey: submissionKeyRef.current,
+        elapsedMs,
+        honeypot,
+      },
+      { requirePayment }
+    );
 
     setIsSubmitting(true);
     const res = await submitRegistration(payload);
@@ -655,12 +668,19 @@ export function RegistrationPageClient() {
           ? `${payload.eventName} • ${payload.expoProjectTitle} (${payload.teamSize} ${payload.teamSize === 1 ? "member" : "members"})`
           : `${payload.eventCategory}: ${payload.eventName}`;
 
+      const resolvedStatus: "Awaiting Payment" | "Pending Verification" =
+        res.paymentStatus === "Pending Verification" ||
+        Boolean(payload.transactionId)
+          ? "Pending Verification"
+          : "Awaiting Payment";
+
       const savedReceipt: SuccessReceipt = {
         registrationId: res.registrationId,
         teamName: res.teamName ?? payload.teamName,
         participationSummary: summary,
         transactionId: payload.transactionId,
         totalAmountInr: payload.totalAmountInr,
+        paymentStatus: resolvedStatus,
       };
       try {
         window.sessionStorage.setItem(
@@ -743,7 +763,7 @@ export function RegistrationPageClient() {
     : "Nothing selected yet";
 
   const validateStep = (id: StepId): boolean => {
-    const errs = validateRegistrationForm(formData);
+    const errs = validateRegistrationForm(formData, { requirePayment });
     const stepKeys = Object.keys(errs).filter(
       (k) => stepOfKey(k, steps) === id
     );
@@ -876,7 +896,7 @@ export function RegistrationPageClient() {
     }
   };
 
-  const reviewRows: { label: string; value: string; step: StepId }[] = [
+  const reviewRows: { label: string; value: string; step?: StepId }[] = [
     { label: "Event", value: eventSummary, step: "event" },
     {
       label: "Contact",
@@ -916,11 +936,18 @@ export function RegistrationPageClient() {
       step: "expo",
     });
   }
-  reviewRows.push({
-    label: "Payment",
-    value: `₹${totalAmountInr} • Txn ID: ${formData.transactionId.trim()} • ${formData.paymentProof?.fileName ?? "No screenshot"}`,
-    step: "payment",
-  });
+  if (requirePayment) {
+    reviewRows.push({
+      label: "Payment",
+      value: `₹${totalAmountInr} • Txn ID: ${formData.transactionId.trim()} • ${formData.paymentProof?.fileName ?? "No screenshot"}`,
+      step: "payment",
+    });
+  } else {
+    reviewRows.push({
+      label: "Registration fee",
+      value: `₹${totalAmountInr} (₹${REGISTRATION_CONFIG.feePerPersonInr} × ${teamSize}) • Payment link will be sent via email & WhatsApp`,
+    });
+  }
 
   const technical = DAY1_EVENTS.filter((e) => e.category === "Technical");
   const nonTechnical = DAY1_EVENTS.filter(
@@ -983,10 +1010,15 @@ export function RegistrationPageClient() {
           </h1>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 mb-4">
+        <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <p className="text-xs sm:text-sm font-medium text-[var(--fg)] leading-relaxed">
             {REGISTRATION_CONFIG.contextStrip}
           </p>
+          <RulebookDownloadButton
+            variant="pill"
+            label="Read Official Rulebook (PDF)"
+            className="self-start sm:self-auto shrink-0"
+          />
         </div>
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)]/80 px-5 py-3.5 mb-8">
@@ -1065,24 +1097,45 @@ export function RegistrationPageClient() {
               <p className="text-xs sm:text-sm text-[var(--muted)]">
                 {receipt.participationSummary}
               </p>
-              {receipt.transactionId && (
+              {receipt.paymentStatus === "Awaiting Payment" ? (
                 <p className="text-xs sm:text-sm text-[var(--muted)]">
-                  Amount:{" "}
+                  Fee:{" "}
                   <span className="text-[var(--fg)] font-semibold">
                     ₹{receipt.totalAmountInr}
                   </span>{" "}
-                  &bull; Txn ID:{" "}
-                  <span className="font-mono text-[var(--fg)]">
-                    {receipt.transactionId}
+                  &bull; Status:{" "}
+                  <span className="text-[var(--lime)] font-semibold">
+                    Awaiting Payment
                   </span>
                 </p>
+              ) : (
+                receipt.transactionId && (
+                  <p className="text-xs sm:text-sm text-[var(--muted)]">
+                    Amount:{" "}
+                    <span className="text-[var(--fg)] font-semibold">
+                      ₹{receipt.totalAmountInr}
+                    </span>{" "}
+                    &bull; Txn ID:{" "}
+                    <span className="font-mono text-[var(--fg)]">
+                      {receipt.transactionId}
+                    </span>
+                  </p>
+                )
               )}
             </div>
 
-            <p className="mt-4 text-sm text-[var(--muted)] max-w-md mx-auto leading-relaxed">
-              Payment proof received &mdash; your payment is pending
-              verification.
-            </p>
+            {receipt.paymentStatus === "Awaiting Payment" ? (
+              <p className="mt-4 text-sm text-[var(--muted)] max-w-md mx-auto leading-relaxed">
+                Your registration is recorded! As soon as the payment link is
+                ready, we will send it via email &amp; WhatsApp along with a quick
+                link to upload your payment proof using your Registration ID.
+              </p>
+            ) : (
+              <p className="mt-4 text-sm text-[var(--muted)] max-w-md mx-auto leading-relaxed">
+                Payment proof received &mdash; your payment is pending
+                verification.
+              </p>
+            )}
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
               <KineticButton variant="primary" href="/">
@@ -1448,7 +1501,9 @@ export function RegistrationPageClient() {
                       >
                         <div className="flex items-center justify-between mb-4">
                           <p className="font-display text-sm font-bold uppercase tracking-wide text-[var(--lime)]">
-                            Member {idx + 2}
+                            {formData.eventId === "esports" && idx === 3
+                              ? "Member 5 (Optional Substitute)"
+                              : `Member ${idx + 2}`}
                           </p>
                           {canRemove && (
                             <button
@@ -1774,15 +1829,17 @@ export function RegistrationPageClient() {
                             {row.value}
                           </dd>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => changeStep(row.step)}
-                          aria-label={`Edit ${row.label}`}
-                          className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1 text-xs font-semibold text-[var(--lime)] hover:border-[var(--lime)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lime)]"
-                        >
-                          <Pencil size={12} />
-                          <span>Edit</span>
-                        </button>
+                        {row.step && (
+                          <button
+                            type="button"
+                            onClick={() => changeStep(row.step!)}
+                            aria-label={`Edit ${row.label}`}
+                            className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[var(--border)] px-3 py-1 text-xs font-semibold text-[var(--lime)] hover:border-[var(--lime)] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lime)]"
+                          >
+                            <Pencil size={12} />
+                            <span>Edit</span>
+                          </button>
+                        )}
                       </div>
                     ))}
                   </dl>
