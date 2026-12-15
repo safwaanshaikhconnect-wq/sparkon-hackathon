@@ -89,9 +89,9 @@ export const DAY1_EVENTS: readonly RegistrationEventMeta[] = [
     minTeamSize: 1,
     maxTeamSize: 3,
     teamSizeLabel: "1–3 Members",
-    duration: "3 Hours",
+    duration: "Day 1 Shoot • Day 2 Submit",
     highlightRule:
-      "30–60s animated MP4 on 'AI in Everyday Life' • No filmed people, photorealistic AI video, or voice clones.",
+      "Capture videos across the entire Day 1 event, submit your reel on Day 2 — winning reels will be screened at Prize Distribution.",
   },
   {
     id: "debate",

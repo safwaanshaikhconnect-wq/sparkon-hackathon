@@ -14,7 +14,7 @@ Jointly organised by the **Rotaract Club of Karpagam Academy of Higher Education
   - **Hackathon** (`2–4` members, 7 hrs build 10:15 AM–5:15 PM, 6 sealed SDG problem statements at start)
 - **Day 1 — Non-Technical Events (Dec 21, 2026):**
   - **E-Sports: Free Fire MAX** (`4` players + `1` optional substitute = `4–5` members, Clash Squad 4v4 knockout)
-  - **Video Creation** (`1–3` members, 3 hrs, 30–60s animated MP4 on *AI in Everyday Life*, no realistic AI video/voice clones)
+  - **Video Creation** (`1–3` members, Day 1 full-event shoot, submit reel on Day 2; winning reels displayed at Prize Distribution)
   - **AI Debate** (`2` members fixed, Prop vs Opp knockout, devices banned)
 - **Day 2 — Project Expo (Dec 22, 2026 | 9:00 AM – 12:00 PM, Setup 8:00–8:45 AM):**
   - `1–5` members, existing project per stall.

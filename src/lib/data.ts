@@ -228,14 +228,14 @@ export const COMPETITIONS: CompetitionEvent[] = [
     minTeamSize: 1,
     maxTeamSize: 3,
     teamSizeLabel: "1–3 Members",
-    duration: "3 Hours (10:15 AM–1:15 PM)",
+    duration: "Day 1 Shoot • Day 2 Submission",
     summary:
-      "Produce an original 30–60 second animated video on an on-spot topic within the theme 'AI in Everyday Life', judged anonymously.",
+      "Capture the energy of SPARKON 2K26 across the entire first day, craft an engaging event reel, submit it on Day 2, and see the winning reels screened live at Prize Distribution.",
     rules: [
-      "Team size: 1–3 members • Theme 'AI in Everyday Life' released 3 days early; exact prompt revealed at 10:15 AM",
-      "Deliverable: 30–60s MP4 (1080p max) uploaded via Google Drive link before 1:15 PM (under 30s/61–70s: −10 pts; over 70s: DQ)",
-      "Animated styles only (2D/3D, motion graphics, illustration, kinetic text, stop motion) — filmed human footage banned",
-      "AI image & voice assets allowed with disclosure; photorealistic AI video, synthetic humans & voice clones banned",
+      "Team size: 1–3 members • One event per participant across SPARKON 2K26",
+      "Filming: Capture video footage across the entire SPARKON 2K26 event on Day 1 (December 21)",
+      "Submission: Edit and submit your final reel on Day 2 (December 22) before the coordinator deadline",
+      "Winning reels will be displayed on the big screen during the Day 2 Prize Distribution ceremony (1:00 PM)",
     ],
   },
   {
@@ -292,7 +292,7 @@ export const SCHEDULE_PHASES: SchedulePhase[] = [
     phase: "Day 1 Competitions & Judging",
     time: "10:15 AM – 7:00 PM",
     detail:
-      "Datathon & Video Creation 10:15 AM–1:15 PM (judging 1:30–3:30 PM); Free Fire MAX from 10:30 AM; AI Quiz prelim 3:00–3:30 PM; AI Debate 4:00–6:00 PM; Hackathon 10:15 AM–5:15 PM (demos 5:30–7:00 PM).",
+      "Datathon 10:15 AM–1:15 PM (table pitches 1:30–2:30 PM); Video Creation full-day event shoot; Free Fire MAX from 10:30 AM; AI Quiz prelim 3:00–3:30 PM; AI Debate 4:00–6:00 PM; Hackathon 10:15 AM–5:15 PM (demos 5:30–7:00 PM).",
   },
   {
     number: "03",
@@ -300,7 +300,7 @@ export const SCHEDULE_PHASES: SchedulePhase[] = [
     phase: "Project Expo & Live Finals",
     time: "8:00 AM – 12:00 PM",
     detail:
-      "Exhibitor setup 8:00–8:45 AM; Project Expo 9:00 AM–12:00 PM (judging 9:30–11:00 AM); E-Sports Final 9:30–10:30 AM (big screen); AI Quiz Final 11:00–11:45 AM (main stage).",
+      "Exhibitor setup 8:00–8:45 AM; Video Creation reel submissions; Project Expo 9:00 AM–12:00 PM (judging 9:30–11:00 AM); E-Sports Final 9:30–10:30 AM; AI Quiz Final 11:00–11:45 AM.",
   },
   {
     number: "04",
@@ -308,7 +308,7 @@ export const SCHEDULE_PHASES: SchedulePhase[] = [
     phase: "Prize Distribution & Closing Ceremony",
     time: "1:00 PM Onwards",
     detail:
-      "12:00–1:00 PM lunch & sealed winners' lists handed over; 1:00 PM in-person prizes and certificates awarded for all events (absent winners forfeit).",
+      "12:00–1:00 PM lunch & sealed winners' lists handed over; 1:00 PM in-person prizes, certificates, and live screening of winning Video Creation reels (absent winners forfeit).",
   },
 ];
 
@@ -359,7 +359,7 @@ export const FAQS: FaqItem[] = [
     number: "04",
     question: "What is the official AI tools policy across events?",
     answer:
-      "Datathon, Hackathon & Project Expo: AI tools allowed with mandatory disclosure (no pre-written competition code in Hackathon/Datathon). Video Creation: AI image/voice assets allowed with disclosure, but photorealistic AI video & voice clones are banned. AI Quiz & AI Debate: electronic devices and AI tools are strictly banned. Hacks/scripts are banned in E-Sports.",
+      "Datathon, Hackathon & Project Expo: AI tools allowed with mandatory disclosure (no pre-written competition code in Hackathon/Datathon). Video Creation: capture real event coverage across Day 1 and submit your edited reel on Day 2 (any AI assets used must be disclosed). AI Quiz & AI Debate: electronic devices and AI tools are strictly banned. Hacks/scripts are banned in E-Sports.",
   },
   {
     number: "05",
