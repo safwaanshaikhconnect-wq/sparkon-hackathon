@@ -11,6 +11,8 @@ const ROOT = process.cwd();
 
 const SAMPLE_PNG_BASE64 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+const SAMPLE_JPG_BASE64 =
+  "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=";
 
 function loadTsModule(relPath, extraMocks = {}) {
   const fullPath = path.join(ROOT, relPath);
@@ -499,7 +501,7 @@ async function runTests() {
       paymentProof: {
         fileName: "proof.jpg",
         mimeType: "image/jpeg",
-        base64: SAMPLE_PNG_BASE64,
+        base64: SAMPLE_JPG_BASE64,
       },
     });
     assert.equal(wrongEmail.ok, false);
@@ -535,7 +537,7 @@ async function runTests() {
       paymentProof: {
         fileName: "proof.jpg",
         mimeType: "image/jpeg",
-        base64: SAMPLE_PNG_BASE64,
+        base64: SAMPLE_JPG_BASE64,
       },
     });
     assert.equal(okConfirm.ok, true);
@@ -564,7 +566,7 @@ async function runTests() {
       paymentProof: {
         fileName: "proof.jpg",
         mimeType: "image/jpeg",
-        base64: SAMPLE_PNG_BASE64,
+        base64: SAMPLE_JPG_BASE64,
       },
     });
     assert.equal(dedup.ok, true);
@@ -583,7 +585,7 @@ async function runTests() {
       paymentProof: {
         fileName: "proof.jpg",
         mimeType: "image/jpeg",
-        base64: SAMPLE_PNG_BASE64,
+        base64: SAMPLE_JPG_BASE64,
       },
     });
     assert.equal(secondTxn.ok, false);
@@ -595,6 +597,7 @@ async function runTests() {
         submissionKey: "def-2",
         teamName: "Second Squad",
         leader: { fullName: "Priya", phone: "9876511111", email: "priya@kahe.edu" },
+        members: [{ fullName: "Rohan M", phone: "9876522222", email: "rohan@kahe.edu" }],
       })
     );
     const reuseTxn = env.callPost({
@@ -608,7 +611,7 @@ async function runTests() {
       paymentProof: {
         fileName: "proof.jpg",
         mimeType: "image/jpeg",
-        base64: SAMPLE_PNG_BASE64,
+        base64: SAMPLE_JPG_BASE64,
       },
     });
     assert.equal(reuseTxn.ok, false);
@@ -709,6 +712,7 @@ async function runTests() {
         submissionKey: "drive-fail",
         teamName: "Upload Fail Team",
         leader: { fullName: "Fail", phone: "9888866666", email: "fail@kahe.edu" },
+        members: [{ fullName: "Fail M2", phone: "9888866667", email: "failm2@kahe.edu" }],
       })
     );
     assert.equal(uploadFail.ok, false);
@@ -929,6 +933,166 @@ async function runTests() {
     assert.equal(raceB.ok, false);
     assert.equal(raceB.code, "EVENT_FULL");
     assert.equal(raceEnv.rows.length, 2); // 1 header + 1 data row
+  });
+
+  await test("10. Tier 1 security: duplicate member email/phone across events blocked, spoofed image magic bytes rejected, doGet omits live counts", async () => {
+    const env = createAppsScriptSandbox();
+
+    // 1. doGet omits raw registered/capacity/spotsLeft counts
+    const status = env.callGet();
+    assert.equal(status.ok, true);
+    assert.equal(status.open, true);
+    assert.equal(status.reason, "OPEN");
+    assert.deepEqual(status.fullEvents, []);
+    assert.equal("registered" in status, false);
+    assert.equal("capacity" in status, false);
+    assert.equal("spotsLeft" in status, false);
+
+    // 2. Register a 2-member Hackathon team (Lead A + Member B)
+    const first = env.callPost(
+      makeDeferredPayload({
+        submissionKey: "t10-first",
+        eventId: "hackathon",
+        eventName: "Hackathon",
+        teamName: "Shield Squad",
+        teamSize: 2,
+        leader: { fullName: "Lead Alpha", phone: "9876543210", email: "lead.alpha@kahe.edu" },
+        members: [{ fullName: "Member Beta", phone: "9876543211", email: "member.beta@kahe.edu" }],
+      })
+    );
+    assert.equal(first.ok, true);
+    assert.equal("registered" in first, false);
+    assert.equal("spotsLeft" in first, false);
+
+    // 3. Reusing Member B's email as Leader in another event -> DUPLICATE_EMAIL on leader.email
+    const dupMemberAsLeader = env.callPost(
+      makeDeferredPayload({
+        submissionKey: "t10-dup-m-lead",
+        eventId: "ai-quiz",
+        eventName: "AI Quiz (AIQ)",
+        teamName: "",
+        teamSize: 1,
+        leader: { fullName: "Member Beta", phone: "9876509999", email: "  MEMBER.BETA@kahe.edu " },
+        members: [],
+      })
+    );
+    assert.equal(dupMemberAsLeader.ok, false);
+    assert.equal(dupMemberAsLeader.code, "DUPLICATE_EMAIL");
+    assert.equal(dupMemberAsLeader.field, "leader.email");
+
+    // 4. Reusing Lead A's email as Member 2 in another team -> DUPLICATE_EMAIL on members.0.email
+    const dupLeaderAsMember = env.callPost(
+      makeDeferredPayload({
+        submissionKey: "t10-dup-l-mem",
+        eventId: "datathon",
+        eventName: "Datathon",
+        teamName: "Data Ninjas",
+        teamSize: 2,
+        leader: { fullName: "Fresh Lead", phone: "9876508888", email: "fresh.lead@kahe.edu" },
+        members: [{ fullName: "Lead Alpha", phone: "9876508889", email: "lead.alpha@kahe.edu" }],
+      })
+    );
+    assert.equal(dupLeaderAsMember.ok, false);
+    assert.equal(dupLeaderAsMember.code, "DUPLICATE_EMAIL");
+    assert.equal(dupLeaderAsMember.field, "members.0.email");
+
+    // 5. New email + existing Member B phone (formatted with +91 & spaces) -> DUPLICATE_PHONE
+    const dupPhone = env.callPost(
+      makeDeferredPayload({
+        submissionKey: "t10-dup-phone",
+        eventId: "debate",
+        eventName: "Debate Competition",
+        teamName: "",
+        teamSize: 1,
+        leader: { fullName: "Alt Alias", phone: "+91 98765 43211", email: "alt.email@kahe.edu" },
+        members: [],
+      })
+    );
+    assert.equal(dupPhone.ok, false);
+    assert.equal(dupPhone.code, "DUPLICATE_PHONE");
+    assert.equal(dupPhone.field, "leader.phone");
+
+    // 6. Spoofed payment proof (text/PNG bytes labeled image/jpeg) rejected before Drive upload
+    const spoofedText = env.callPost(
+      makeValidPayload({
+        submissionKey: "t10-spoof-txt",
+        eventId: "debate",
+        eventName: "Debate Competition",
+        teamName: "",
+        teamSize: 1,
+        leader: { fullName: "Clean User", phone: "9876507777", email: "clean.user@kahe.edu" },
+        members: [],
+        paymentProof: {
+          fileName: "evil.jpg",
+          mimeType: "image/jpeg",
+          base64: Buffer.from("not a real jpeg file at all").toString("base64"),
+        },
+      })
+    );
+    assert.equal(spoofedText.ok, false);
+    assert.equal(spoofedText.code, "VALIDATION_ERROR");
+    assert.equal(spoofedText.field, "paymentProof");
+    assert.equal(env.driveFiles.length, 0);
+
+    const pngAsJpg = env.callPost(
+      makeValidPayload({
+        submissionKey: "t10-png-as-jpg",
+        eventId: "debate",
+        eventName: "Debate Competition",
+        teamName: "",
+        teamSize: 1,
+        leader: { fullName: "Clean User", phone: "9876507777", email: "clean.user@kahe.edu" },
+        members: [],
+        paymentProof: {
+          fileName: "fake.jpg",
+          mimeType: "image/jpeg",
+          base64: SAMPLE_PNG_BASE64,
+        },
+      })
+    );
+    assert.equal(pngAsJpg.ok, false);
+    assert.equal(pngAsJpg.code, "VALIDATION_ERROR");
+    assert.equal(pngAsJpg.field, "paymentProof");
+    assert.equal(env.driveFiles.length, 0);
+
+    // 7. Genuine JPEG and genuine PNG magic bytes both pass cleanly
+    const validJpg = env.callPost(
+      makeValidPayload({
+        submissionKey: "t10-real-jpg",
+        eventId: "debate",
+        eventName: "Debate Competition",
+        teamName: "",
+        teamSize: 1,
+        leader: { fullName: "Real Jpg", phone: "9876507777", email: "real.jpg@kahe.edu" },
+        members: [],
+        paymentProof: {
+          fileName: "real.jpg",
+          mimeType: "image/jpeg",
+          base64: SAMPLE_JPG_BASE64,
+        },
+      })
+    );
+    assert.equal(validJpg.ok, true);
+    assert.equal(env.driveFiles.length, 1);
+
+    const validPng = env.callPost(
+      makeValidPayload({
+        submissionKey: "t10-real-png",
+        eventId: "ai-quiz",
+        eventName: "AI Quiz (AIQ)",
+        teamName: "",
+        teamSize: 1,
+        leader: { fullName: "Real Png", phone: "9876507778", email: "real.png@kahe.edu" },
+        members: [],
+        paymentProof: {
+          fileName: "real.png",
+          mimeType: "image/png",
+          base64: SAMPLE_PNG_BASE64,
+        },
+      })
+    );
+    assert.equal(validPng.ok, true);
+    assert.equal(env.driveFiles.length, 2);
   });
 
   console.log(`\nAll ${passed} automated SPARKON 2K26 tests passed!`);

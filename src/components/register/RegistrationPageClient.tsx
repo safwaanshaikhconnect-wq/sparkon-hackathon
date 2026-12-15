@@ -262,9 +262,6 @@ export function RegistrationPageClient() {
     | { kind: "loading" }
     | {
         kind: "ready";
-        registered: number;
-        capacity: number;
-        spotsLeft: number;
         open: boolean;
         reason: "OPEN" | "FULL" | "CLOSED";
         fullEvents: string[];
@@ -336,9 +333,6 @@ export function RegistrationPageClient() {
     if (result.state === "ready") {
       setStatusState({
         kind: "ready",
-        registered: result.data.registered,
-        capacity: result.data.capacity,
-        spotsLeft: result.data.spotsLeft,
         open: result.data.open,
         reason: result.data.reason,
         fullEvents: result.data.fullEvents,
@@ -740,9 +734,6 @@ export function RegistrationPageClient() {
     if (res.code === "FULL" || res.code === "CLOSED") {
       setStatusState({
         kind: "ready",
-        registered: res.registered ?? REGISTRATION_CONFIG.capacityFallback,
-        capacity: res.capacity ?? REGISTRATION_CONFIG.capacityFallback,
-        spotsLeft: res.spotsLeft ?? 0,
         open: false,
         reason: res.code,
         fullEvents: statusState.kind === "ready" ? statusState.fullEvents : [],
@@ -762,9 +753,6 @@ export function RegistrationPageClient() {
         }
         return {
           kind: "ready",
-          registered: 0,
-          capacity: REGISTRATION_CONFIG.capacityFallback,
-          spotsLeft: REGISTRATION_CONFIG.capacityFallback,
           open: true,
           reason: "OPEN",
           fullEvents: merged,

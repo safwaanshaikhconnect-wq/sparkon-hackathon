@@ -384,6 +384,35 @@ function jsonResponse_(obj) {
   );
 }
 
+function isValidImageSignature_(base64Str, mimeType) {
+  try {
+    var bytes = Utilities.base64Decode(base64Str);
+    if (!bytes || bytes.length < 8) return false;
+    if (mimeType === "image/png") {
+      return (
+        (bytes[0] & 0xff) === 0x89 &&
+        (bytes[1] & 0xff) === 0x50 &&
+        (bytes[2] & 0xff) === 0x4e &&
+        (bytes[3] & 0xff) === 0x47 &&
+        (bytes[4] & 0xff) === 0x0d &&
+        (bytes[5] & 0xff) === 0x0a &&
+        (bytes[6] & 0xff) === 0x1a &&
+        (bytes[7] & 0xff) === 0x0a
+      );
+    }
+    if (mimeType === "image/jpeg") {
+      return (
+        (bytes[0] & 0xff) === 0xff &&
+        (bytes[1] & 0xff) === 0xd8 &&
+        (bytes[2] & 0xff) === 0xff
+      );
+    }
+    return false;
+  } catch (err) {
+    return false;
+  }
+}
+
 function validatePaymentFields_(payload, fieldErrors) {
   var transactionId = String((payload && payload.transactionId) || "")
     .trim()
@@ -417,6 +446,8 @@ function validatePaymentFields_(payload, fieldErrors) {
       "Payment screenshot is too large. Please upload a smaller JPG or PNG.";
   } else if (!/^[A-Za-z0-9+/]+={0,2}$/.test(proofBase64)) {
     fieldErrors.paymentProof = "Invalid payment screenshot encoding.";
+  } else if (!isValidImageSignature_(proofBase64, proofMime)) {
+    fieldErrors.paymentProof = "Uploaded file is not a valid JPG or PNG image.";
   }
 
   return {
@@ -1089,7 +1120,6 @@ function doGet() {
     var sheet = getSheet_(cfg);
     var rows = getDataRows_(sheet);
     var registered = countRegistered_(rows);
-    var spotsLeft = Math.max(0, cfg.capacity - registered);
     var pastDeadline = isPastDeadline_(new Date(), cfg.deadlineIst);
     var fullEvents = getFullEvents_(rows, cfg);
 
@@ -1105,9 +1135,6 @@ function doGet() {
 
     return jsonResponse_({
       ok: true,
-      registered: registered,
-      capacity: cfg.capacity,
-      spotsLeft: spotsLeft,
       open: open,
       reason: reason,
       fullEvents: fullEvents,
@@ -1206,7 +1233,6 @@ function doPost(e) {
   }
 
   var regId = "";
-  var newRegisteredCount = 0;
 
   try {
     var now = new Date();
@@ -1232,9 +1258,6 @@ function doPost(e) {
             eventName: team.eventName,
             amountInr: team.amountInr,
             paymentStatus: existingPayStatus || team.paymentStatus,
-            registered: registered,
-            capacity: cfg.capacity,
-            spotsLeft: Math.max(0, cfg.capacity - registered),
             message: "Registration already confirmed (" + existingId + ").",
           });
         }
@@ -1246,9 +1269,6 @@ function doPost(e) {
       return jsonResponse_({
         ok: false,
         code: "CLOSED",
-        registered: registered,
-        capacity: cfg.capacity,
-        spotsLeft: Math.max(0, cfg.capacity - registered),
         message: "Registrations are currently closed.",
       });
     }
@@ -1257,9 +1277,6 @@ function doPost(e) {
       return jsonResponse_({
         ok: false,
         code: "CLOSED",
-        registered: registered,
-        capacity: cfg.capacity,
-        spotsLeft: Math.max(0, cfg.capacity - registered),
         message: "Registrations closed on 19 December 2026 at 11:59 PM IST.",
       });
     }
@@ -1269,9 +1286,6 @@ function doPost(e) {
       return jsonResponse_({
         ok: false,
         code: "FULL",
-        registered: registered,
-        capacity: cfg.capacity,
-        spotsLeft: 0,
         message: "Registrations are full.",
       });
     }
@@ -1295,32 +1309,35 @@ function doPost(e) {
       }
     }
 
-    // 4. Duplicate email, team name, project title, and Transaction ID checks
+    // 4. Duplicate participant emails & phones (across Leader + Members 2-5), team name, project title, and Transaction ID checks
+    var EMAIL_COLS = [14, 17, 20, 23, 26];
+    var PHONE_COLS = [13, 16, 19, 22, 25];
+    var existingEmails = {};
+    var existingPhones = {};
+
     var targetTeamLower = team.teamName.toLowerCase();
-    var targetLeaderEmail = team.leader.email;
     var targetEventLower = team.eventName.toLowerCase();
     var targetProjLower = team.expoProjectTitle.toLowerCase();
     var targetTxnLower = team.transactionId.toLowerCase();
 
     for (var r = 0; r < rows.length; r++) {
+      for (var ec = 0; ec < EMAIL_COLS.length; ec++) {
+        var rEm = normalizeEmail_(rows[r][EMAIL_COLS[ec]]);
+        if (rEm) existingEmails[rEm] = true;
+      }
+      for (var pc = 0; pc < PHONE_COLS.length; pc++) {
+        var rawPh = String(rows[r][PHONE_COLS[pc]] || "").replace(/^'/, "");
+        var rPh = normalizeIndianPhone_(rawPh);
+        if (rPh) existingPhones[rPh] = true;
+      }
+
       var rowEventLower = String(rows[r][3] || "").trim().toLowerCase();
       var rowProjLower = String(rows[r][4] || "").trim().toLowerCase();
       var rowTeamLower = String(rows[r][5] || "").trim().toLowerCase();
-      var rowEmailLower = String(rows[r][14] || "").trim().toLowerCase();
       var rowTxnLower = String(rows[r][29] || "")
         .replace(/^'/, "")
         .trim()
         .toLowerCase();
-
-      if (rowEmailLower && rowEmailLower === targetLeaderEmail) {
-        return jsonResponse_({
-          ok: false,
-          code: "DUPLICATE_EMAIL",
-          field: "leader.email",
-          message:
-            "This email is already registered for SPARKON 2K26. Each participant can join only 1 event (either a Day-1 competition or the Day-2 Expo).",
-        });
-      }
 
       if (targetTxnLower && rowTxnLower && rowTxnLower === targetTxnLower) {
         return jsonResponse_({
@@ -1365,6 +1382,66 @@ function doPost(e) {
             'Project "' +
             team.expoProjectTitle +
             '" is already registered for the Day 2 Expo.',
+        });
+      }
+    }
+
+    if (existingEmails[team.leader.email]) {
+      var leaderDupEmailMsg =
+        "This email is already registered for SPARKON 2K26. Each participant can join only 1 event (either a Day-1 competition or the Day-2 Expo).";
+      return jsonResponse_({
+        ok: false,
+        code: "DUPLICATE_EMAIL",
+        field: "leader.email",
+        fieldErrors: { "leader.email": leaderDupEmailMsg },
+        message: leaderDupEmailMsg,
+      });
+    }
+    for (var mi = 0; mi < team.members.length; mi++) {
+      if (existingEmails[team.members[mi].email]) {
+        var memEmailField = "members." + mi + ".email";
+        var memEmailMsg =
+          "Member " +
+          (mi + 2) +
+          "'s email is already registered for SPARKON 2K26. Each participant can join only 1 event.";
+        var memEmailErrs = {};
+        memEmailErrs[memEmailField] = memEmailMsg;
+        return jsonResponse_({
+          ok: false,
+          code: "DUPLICATE_EMAIL",
+          field: memEmailField,
+          fieldErrors: memEmailErrs,
+          message: memEmailMsg,
+        });
+      }
+    }
+
+    if (existingPhones[team.leader.phone]) {
+      var leaderDupPhoneMsg =
+        "This contact number is already registered for SPARKON 2K26. Each participant can join only 1 event.";
+      return jsonResponse_({
+        ok: false,
+        code: "DUPLICATE_PHONE",
+        field: "leader.phone",
+        fieldErrors: { "leader.phone": leaderDupPhoneMsg },
+        message: leaderDupPhoneMsg,
+      });
+    }
+    for (var pi = 0; pi < team.members.length; pi++) {
+      if (existingPhones[team.members[pi].phone]) {
+        var memPhoneField = "members." + pi + ".phone";
+        var memPhoneMsg =
+          "Member " +
+          (pi + 2) +
+          "'s contact number is already registered for SPARKON 2K26. Each participant can join only 1 event.";
+        var memPhoneErrs = {};
+        memPhoneErrs[memPhoneField] = memPhoneMsg;
+        return jsonResponse_({
+          ok: false,
+          code: "DUPLICATE_PHONE",
+          field: memPhoneField,
+          fieldErrors: memPhoneErrs,
+          message: memPhoneMsg,
         });
       }
     }
@@ -1443,8 +1520,6 @@ function doPost(e) {
     }
 
     SpreadsheetApp.flush();
-
-    newRegisteredCount = registered + 1;
   } finally {
     lock.releaseLock();
   }
@@ -1458,9 +1533,6 @@ function doPost(e) {
     eventName: team.eventName,
     amountInr: team.amountInr,
     paymentStatus: team.paymentStatus,
-    registered: newRegisteredCount,
-    capacity: cfg.capacity,
-    spotsLeft: Math.max(0, cfg.capacity - newRegisteredCount),
     message: "Registration confirmed!",
   });
 }

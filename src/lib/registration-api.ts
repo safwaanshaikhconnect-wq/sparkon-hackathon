@@ -6,9 +6,9 @@ import type {
 
 export interface RegistrationStatusResponse {
   ok: boolean;
-  registered: number;
-  capacity: number;
-  spotsLeft: number;
+  registered?: number;
+  capacity?: number;
+  spotsLeft?: number;
   open: boolean;
   reason: "OPEN" | "FULL" | "CLOSED";
   fullEvents: string[];
@@ -66,30 +66,19 @@ export async function fetchRegistrationStatus(): Promise<StatusFetchResult> {
     }
 
     const json = (await res.json()) as Partial<RegistrationStatusResponse>;
-    if (
-      typeof json.registered !== "number" ||
-      typeof json.capacity !== "number" ||
-      typeof json.open !== "boolean"
-    ) {
+    if (typeof json.open !== "boolean") {
       return {
         state: "error",
         message: "Received an unexpected status response from server.",
       };
     }
 
-    const spotsLeft =
-      typeof json.spotsLeft === "number"
-        ? json.spotsLeft
-        : Math.max(0, json.capacity - json.registered);
-
     const reason: "OPEN" | "FULL" | "CLOSED" =
       json.reason === "FULL" || json.reason === "CLOSED" || json.reason === "OPEN"
         ? json.reason
         : json.open
           ? "OPEN"
-          : spotsLeft <= 0
-            ? "FULL"
-            : "CLOSED";
+          : "CLOSED";
 
     const fullEvents = Array.isArray(json.fullEvents)
       ? json.fullEvents.filter((item): item is string => typeof item === "string")
@@ -99,9 +88,6 @@ export async function fetchRegistrationStatus(): Promise<StatusFetchResult> {
       state: "ready",
       data: {
         ok: Boolean(json.ok),
-        registered: json.registered,
-        capacity: json.capacity,
-        spotsLeft,
         open: json.open,
         reason,
         fullEvents,
