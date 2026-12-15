@@ -340,13 +340,13 @@ async function runTests() {
 
   const validation = loadTsModule("src/lib/registration-validation.ts");
 
-  await test("1. Client Rulebook v1.1 bounds (AI Quiz 1, Hackathon 2-4, Free Fire 4-5, Reel 1-3, Debate 2, Expo 1-5)", async () => {
-    assert.deepEqual(validation.getAllowedTeamSizeBounds("datathon"), { min: 1, max: 4 });
+  await test("1. Client team size bounds (Datathon 2, AI Quiz 1, Hackathon 2-4, Free Fire 4, Reel 1-2, Debate 1, Expo 1-5)", async () => {
+    assert.deepEqual(validation.getAllowedTeamSizeBounds("datathon"), { min: 2, max: 2 });
     assert.deepEqual(validation.getAllowedTeamSizeBounds("ai-quiz"), { min: 1, max: 1 });
     assert.deepEqual(validation.getAllowedTeamSizeBounds("hackathon"), { min: 2, max: 4 });
     assert.deepEqual(validation.getAllowedTeamSizeBounds("esports"), { min: 4, max: 4 });
-    assert.deepEqual(validation.getAllowedTeamSizeBounds("reel-making"), { min: 1, max: 3 });
-    assert.deepEqual(validation.getAllowedTeamSizeBounds("debate"), { min: 2, max: 2 });
+    assert.deepEqual(validation.getAllowedTeamSizeBounds("reel-making"), { min: 1, max: 2 });
+    assert.deepEqual(validation.getAllowedTeamSizeBounds("debate"), { min: 1, max: 1 });
     assert.deepEqual(validation.getAllowedTeamSizeBounds("expo"), { min: 1, max: 5 });
 
     const baseForm = {
@@ -404,24 +404,33 @@ async function runTests() {
   await test("2. Backend enforces Rulebook v1.1 team sizes & writes 32 columns including Member 5", async () => {
     const env = createAppsScriptSandbox();
 
+    // Datathon solo or trio -> rejected (fixed 2)
+    assert.equal(
+      env.callPost(makeDeferredPayload({ eventId: "datathon", teamSize: 1, members: [] })).code,
+      "VALIDATION_ERROR"
+    );
+    assert.equal(
+      env.callPost(makeDeferredPayload({ eventId: "datathon", teamSize: 3, members: makeMembers(2) })).code,
+      "VALIDATION_ERROR"
+    );
     // Hackathon solo -> rejected (needs 2-4)
     assert.equal(
       env.callPost(makeDeferredPayload({ eventId: "hackathon", teamSize: 1, members: [] })).code,
       "VALIDATION_ERROR"
     );
-    // AI Quiz duo -> rejected (individual only)
+    // AI Quiz duo -> rejected (solo only)
     assert.equal(
       env.callPost(makeDeferredPayload({ eventId: "ai-quiz", teamSize: 2 })).code,
       "VALIDATION_ERROR"
     );
-    // Debate solo -> rejected (fixed 2)
+    // Debate duo -> rejected (solo only)
     assert.equal(
-      env.callPost(makeDeferredPayload({ eventId: "debate", teamSize: 1, members: [] })).code,
+      env.callPost(makeDeferredPayload({ eventId: "debate", teamSize: 2 })).code,
       "VALIDATION_ERROR"
     );
-    // Video Creation team of 4 -> rejected (1-3)
+    // Video Creation team of 3 -> rejected (1-2)
     assert.equal(
-      env.callPost(makeDeferredPayload({ eventId: "reel-making", teamSize: 4, members: makeMembers(3) })).code,
+      env.callPost(makeDeferredPayload({ eventId: "reel-making", teamSize: 3, members: makeMembers(2) })).code,
       "VALIDATION_ERROR"
     );
     // E-Sports duo or 5-player -> rejected (strictly 4)

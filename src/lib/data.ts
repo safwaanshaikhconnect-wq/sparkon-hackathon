@@ -153,14 +153,14 @@ export const COMPETITIONS: CompetitionEvent[] = [
     number: "01",
     title: "Datathon",
     category: "Technical",
-    minTeamSize: 1,
-    maxTeamSize: 4,
-    teamSizeLabel: "1–4 Members",
+    minTeamSize: 2,
+    maxTeamSize: 2,
+    teamSizeLabel: "2 Members (Fixed)",
     duration: "3 Hours Build (10:15 AM–1:15 PM)",
     summary:
       "Clean an imperfect on-spot dataset, answer two guided questions plus one open question, and pitch your findings directly to judges at your table.",
     rules: [
-      "Team size: 1–4 members • One event per participant across SPARKON 2K26",
+      "Team size: strictly 2 members • One event per participant across SPARKON 2K26",
       "Day 1 build 10:15 AM–1:15 PM (hard end); table presentations 1:30–2:30 PM (3m pitch + 1m Q&A)",
       "Tools allowed: SQL, Power BI (Windows only), Excel & Python • Charged laptop mandatory",
       "AI assistants allowed with disclosure • Submit dashboard/notebook + 1-page insight summary before 1:15 PM",
@@ -173,7 +173,7 @@ export const COMPETITIONS: CompetitionEvent[] = [
     category: "Technical",
     minTeamSize: 1,
     maxTeamSize: 1,
-    teamSizeLabel: "Individual (1 Member)",
+    teamSizeLabel: "Solo (1 Member)",
     duration: "Day 1 Prelim + Day 2 Final",
     summary:
       "Individual knowledge showdown across AI tools, AI companies, and computer science—30 written MCQs in prelims leading to a Top-5 live buzzer final.",
@@ -223,16 +223,16 @@ export const COMPETITIONS: CompetitionEvent[] = [
   {
     id: "reel-making",
     number: "05",
-    title: "Video Creation",
+    title: "Video Creation — Reel-Making",
     category: "Non-Technical",
     minTeamSize: 1,
-    maxTeamSize: 3,
-    teamSizeLabel: "1–3 Members",
+    maxTeamSize: 2,
+    teamSizeLabel: "1–2 Members (Solo or Duo)",
     duration: "Day 1 Shoot • Day 2 Submission",
     summary:
       "Capture the energy of SPARKON 2K26 across the entire first day, craft an engaging event reel, submit it on Day 2, and see the winning reels screened live at Prize Distribution.",
     rules: [
-      "Team size: 1–3 members • One event per participant across SPARKON 2K26",
+      "Team size: 1–2 members (solo or duo) • One event per participant across SPARKON 2K26",
       "Filming: Capture video footage across the entire SPARKON 2K26 event on Day 1 (December 21)",
       "Submission: Edit and submit your final reel on Day 2 (December 22) before the coordinator deadline",
       "Winning reels will be displayed on the big screen during the Day 2 Prize Distribution ceremony (1:00 PM)",
@@ -241,17 +241,17 @@ export const COMPETITIONS: CompetitionEvent[] = [
   {
     id: "debate",
     number: "06",
-    title: "AI Debate",
+    title: "Debate Competition",
     category: "Non-Technical",
-    minTeamSize: 2,
-    maxTeamSize: 2,
-    teamSizeLabel: "2 Members (Fixed)",
+    minTeamSize: 1,
+    maxTeamSize: 1,
+    teamSizeLabel: "Solo (1 Member)",
     duration: "Day 1 (4:00–6:00 PM)",
     summary:
-      "Two-person teams argue Proposition vs Opposition in a rapid single-elimination knockout on Artificial Intelligence motions released 5 minutes prior.",
+      "Solo speakers argue Proposition vs Opposition in a rapid single-elimination knockout on Artificial Intelligence motions released 5 minutes prior.",
     rules: [
-      "Team size: strictly 2 members • Proposition vs Opposition single-elimination knockout (Round of 16 to Final)",
-      "Motions announced 5 minutes before each debate; fixed 2-min speeches: Prop 1 → Opp 1 → Prop 2 → Opp 2 (report 3:45 PM)",
+      "Participation: Solo (1 member only) • Proposition vs Opposition single-elimination knockout",
+      "Motions announced 5 minutes before each debate round (report by 3:45 PM)",
       "Handwritten notes only (paper and pens provided) • Phones, electronic devices, and AI tools banned",
       "No personal attacks, interruptions, or fabricated statistics • Not present within 5 mins of call = walkover",
     ],
@@ -345,9 +345,9 @@ export const FAQS: FaqItem[] = [
   },
   {
     number: "02",
-    question: "What are the revised team size limits in Rulebook v1.1?",
+    question: "What are the team size limits for each event?",
     answer:
-      "Datathon: 1–4 members • AI Quiz (AIQ): Individual (1 member only) • Hackathon: 2–4 members • E-Sports (Free Fire MAX): 4 players fixed (₹50/player) • Video Creation: 1–3 members • AI Debate: 2 members fixed • Project Expo: 1–5 members.",
+      "Datathon: 2 members (fixed) • AI Quiz (AIQ): Solo (1 member) • Hackathon: 2–4 members • E-Sports (Free Fire MAX): 4 players fixed (₹50/player) • Video Creation — Reel-Making: 1–2 members (solo or duo) • Debate Competition: Solo (1 member) • Project Expo: 1–5 members.",
   },
   {
     number: "03",
