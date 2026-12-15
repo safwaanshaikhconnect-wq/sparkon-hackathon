@@ -267,6 +267,7 @@ export function RegistrationPageClient() {
         spotsLeft: number;
         open: boolean;
         reason: "OPEN" | "FULL" | "CLOSED";
+        fullEvents: string[];
       }
     | { kind: "unconfigured" }
     | { kind: "error"; message: string }
@@ -340,6 +341,7 @@ export function RegistrationPageClient() {
         spotsLeft: result.data.spotsLeft,
         open: result.data.open,
         reason: result.data.reason,
+        fullEvents: result.data.fullEvents,
       });
     } else if (result.state === "unconfigured") {
       setStatusState({ kind: "unconfigured" });
@@ -485,8 +487,39 @@ export function RegistrationPageClient() {
     }));
   };
 
+  const fullEvents = useMemo(
+    () => (statusState.kind === "ready" ? statusState.fullEvents : []),
+    [statusState]
+  );
+
+  const isEventFull = useCallback(
+    (id: EventSelection): boolean => Boolean(id && fullEvents.includes(id)),
+    [fullEvents]
+  );
+
+  useEffect(() => {
+    if (formData.eventId && fullEvents.includes(formData.eventId)) {
+      const title = EVENT_MAP[formData.eventId as EventId].title;
+      setServerErrors((prev) =>
+        prev.eventId
+          ? prev
+          : {
+              ...prev,
+              eventId: `Maximum registrations reached for ${title}. Please choose another event.`,
+            }
+      );
+    }
+  }, [formData.eventId, fullEvents]);
+
   const handleSelectEvent = (id: EventId) => {
     markTouched("eventId");
+    if (isEventFull(id)) {
+      setServerErrors((prev) => ({
+        ...prev,
+        eventId: `Maximum registrations reached for ${EVENT_MAP[id].title}. Please choose another event.`,
+      }));
+      return;
+    }
     if (id === formData.eventId) return;
 
     const nextBounds = getAllowedTeamSizeBounds(id);
@@ -638,6 +671,13 @@ export function RegistrationPageClient() {
     setBannerError(null);
     setServerErrors({});
 
+    if (formData.eventId && isEventFull(formData.eventId)) {
+      const msg = `Maximum registrations reached for ${EVENT_MAP[formData.eventId as EventId].title}. Please choose another event.`;
+      setServerErrors({ eventId: msg });
+      focusFirstError({ eventId: msg });
+      return;
+    }
+
     const errors = validateRegistrationForm(formData, { requirePayment });
     if (Object.keys(errors).length > 0) {
       focusFirstError(errors);
@@ -705,7 +745,37 @@ export function RegistrationPageClient() {
         spotsLeft: res.spotsLeft ?? 0,
         open: false,
         reason: res.code,
+        fullEvents: statusState.kind === "ready" ? statusState.fullEvents : [],
       });
+      return;
+    }
+
+    if (res.code === "EVENT_FULL") {
+      const fullId = res.eventId || payload.eventId;
+      setStatusState((prev) => {
+        const existing = prev.kind === "ready" ? prev.fullEvents : [];
+        const merged = Array.from(
+          new Set([...existing, ...(res.fullEvents ?? []), fullId])
+        ).filter(Boolean);
+        if (prev.kind === "ready") {
+          return { ...prev, fullEvents: merged };
+        }
+        return {
+          kind: "ready",
+          registered: 0,
+          capacity: REGISTRATION_CONFIG.capacityFallback,
+          spotsLeft: REGISTRATION_CONFIG.capacityFallback,
+          open: true,
+          reason: "OPEN",
+          fullEvents: merged,
+        };
+      });
+      submissionKeyRef.current = null;
+      const msg =
+        res.message ||
+        "Maximum registrations reached for this event. Please choose another event.";
+      setServerErrors({ eventId: msg });
+      focusFirstError({ eventId: msg });
       return;
     }
 
@@ -765,6 +835,13 @@ export function RegistrationPageClient() {
     : "Nothing selected yet";
 
   const validateStep = (id: StepId): boolean => {
+    if (id === "event" && formData.eventId && isEventFull(formData.eventId)) {
+      const msg = `Maximum registrations reached for ${EVENT_MAP[formData.eventId as EventId].title}. Please choose another event.`;
+      setTouched((prev) => ({ ...prev, eventId: true }));
+      setServerErrors((prev) => ({ ...prev, eventId: msg }));
+      focusKeys(["eventId"]);
+      return false;
+    }
     const errs = validateRegistrationForm(formData, { requirePayment });
     const stepKeys = Object.keys(errs).filter(
       (k) => stepOfKey(k, steps) === id
@@ -958,33 +1035,52 @@ export function RegistrationPageClient() {
   );
 
   const renderEventCard = (ev: RegistrationEventMeta) => {
-    const active = formData.eventId === ev.id;
+    const eventFull = isEventFull(ev.id);
+    const active = !eventFull && formData.eventId === ev.id;
     return (
       <button
         key={ev.id}
         type="button"
         role="radio"
         aria-checked={active}
+        aria-disabled={eventFull}
+        disabled={eventFull}
         onClick={() => handleSelectEvent(ev.id)}
-        className={cardClass(active)}
+        className={
+          eventFull
+            ? "w-full text-left rounded-xl border border-red-400/35 bg-red-500/5 p-4 opacity-75 cursor-not-allowed focus:outline-none"
+            : cardClass(active)
+        }
       >
         <div className="flex items-start justify-between gap-2">
           <span className="font-display text-sm font-bold text-[var(--fg)]">
             {ev.title}
           </span>
-          {active && (
-            <span className="shrink-0 w-5 h-5 rounded-full bg-[var(--lime)] text-[#111111] flex items-center justify-center">
-              <Check size={13} />
+          {eventFull ? (
+            <span className="shrink-0 rounded-full border border-red-400/40 bg-red-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-300">
+              Maximum registrations reached
             </span>
+          ) : (
+            active && (
+              <span className="shrink-0 w-5 h-5 rounded-full bg-[var(--lime)] text-[#111111] flex items-center justify-center">
+                <Check size={13} />
+              </span>
+            )
           )}
         </div>
         <p className="mt-1 text-xs text-[var(--muted)]">
           {ev.teamSizeLabel} &bull; {ev.duration}
         </p>
-        {active && (
-          <p className="mt-2 text-[11px] leading-relaxed text-[var(--lime)]/90">
-            {ev.highlightRule}
+        {eventFull ? (
+          <p className="mt-2 text-[11px] leading-relaxed text-red-300/90">
+            Maximum registrations reached for this event.
           </p>
+        ) : (
+          active && (
+            <p className="mt-2 text-[11px] leading-relaxed text-[var(--lime)]/90">
+              {ev.highlightRule}
+            </p>
+          )
         )}
       </button>
     );
@@ -1321,9 +1417,16 @@ export function RegistrationPageClient() {
                   </div>
 
                   {err("eventId") && (
-                    <p role="alert" className="text-xs text-red-400">
-                      {err("eventId")}
-                    </p>
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-3 text-xs sm:text-sm text-red-200 flex items-start gap-2.5"
+                    >
+                      <AlertCircle
+                        size={16}
+                        className="text-red-400 shrink-0 mt-0.5"
+                      />
+                      <span>{err("eventId")}</span>
+                    </div>
                   )}
 
                   <p className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/60 px-4 py-3 text-xs sm:text-sm text-[var(--muted)]">

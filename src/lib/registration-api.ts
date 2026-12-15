@@ -11,6 +11,7 @@ export interface RegistrationStatusResponse {
   spotsLeft: number;
   open: boolean;
   reason: "OPEN" | "FULL" | "CLOSED";
+  fullEvents: string[];
   deadlineIst?: string;
 }
 
@@ -18,6 +19,7 @@ export interface RegistrationSubmitResponse {
   ok: boolean;
   registrationId?: string;
   teamName?: string;
+  eventId?: string;
   eventName?: string;
   amountInr?: number;
   transactionId?: string;
@@ -33,6 +35,7 @@ export interface RegistrationSubmitResponse {
   registered?: number;
   capacity?: number;
   spotsLeft?: number;
+  fullEvents?: string[];
   deduped?: boolean;
 }
 
@@ -88,6 +91,10 @@ export async function fetchRegistrationStatus(): Promise<StatusFetchResult> {
             ? "FULL"
             : "CLOSED";
 
+    const fullEvents = Array.isArray(json.fullEvents)
+      ? json.fullEvents.filter((item): item is string => typeof item === "string")
+      : [];
+
     return {
       state: "ready",
       data: {
@@ -97,6 +104,7 @@ export async function fetchRegistrationStatus(): Promise<StatusFetchResult> {
         spotsLeft,
         open: json.open,
         reason,
+        fullEvents,
         deadlineIst: json.deadlineIst,
       },
     };

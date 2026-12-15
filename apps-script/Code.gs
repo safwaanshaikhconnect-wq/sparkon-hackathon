@@ -23,6 +23,7 @@
  */
 
 var DEFAULT_CAPACITY = 200;
+var DEFAULT_ESPORTS_CAPACITY = 30;
 var DEFAULT_DEADLINE_IST = "2026-12-19T23:59:59+05:30";
 var DEFAULT_SHEET_NAME = "Registrations";
 var DEFAULT_PAYMENT_FOLDER_NAME = "SPARKON_2K26_Payment_Proofs";
@@ -140,6 +141,13 @@ function getConfig_() {
       ? parsedCapacity
       : DEFAULT_CAPACITY;
 
+  var rawEsportsCap = props.getProperty("ESPORTS_CAPACITY");
+  var parsedEsportsCap = parseInt(rawEsportsCap, 10);
+  var esportsCapacity =
+    !isNaN(parsedEsportsCap) && parsedEsportsCap > 0
+      ? parsedEsportsCap
+      : DEFAULT_ESPORTS_CAPACITY;
+
   var rawDeadline = props.getProperty("DEADLINE_IST");
   var deadlineIst =
     rawDeadline && String(rawDeadline).trim()
@@ -183,6 +191,7 @@ function getConfig_() {
 
   return {
     capacity: capacity,
+    esportsCapacity: esportsCapacity,
     deadlineIst: deadlineIst,
     sheetName: sheetName,
     spreadsheetId: spreadsheetId,
@@ -287,6 +296,53 @@ function countRegistered_(rows) {
     }
   }
   return count;
+}
+
+function isRowForEvent_(row, eventId) {
+  var regId = String(row[1] || "").trim();
+  var leaderEmail = String(row[14] || "").trim();
+  if (regId === "" && leaderEmail === "") {
+    return false;
+  }
+
+  var rowEvent = String(row[3] || "").trim().toLowerCase();
+  if (eventId === "esports") {
+    return (
+      rowEvent === "e-sports: free fire max" ||
+      rowEvent === "e-sports" ||
+      rowEvent.indexOf("free fire") !== -1
+    );
+  }
+
+  if (Object.prototype.hasOwnProperty.call(EVENT_RULES, eventId)) {
+    return rowEvent === EVENT_RULES[eventId].title.toLowerCase();
+  }
+  return false;
+}
+
+function countEventRegistered_(rows, eventId) {
+  var count = 0;
+  for (var i = 0; i < rows.length; i++) {
+    if (isRowForEvent_(rows[i], eventId)) {
+      count++;
+    }
+  }
+  return count;
+}
+
+function getEventLimit_(eventId, cfg) {
+  if (eventId === "esports") {
+    return cfg.esportsCapacity;
+  }
+  return 0;
+}
+
+function getFullEvents_(rows, cfg) {
+  var full = [];
+  if (countEventRegistered_(rows, "esports") >= cfg.esportsCapacity) {
+    full.push("esports");
+  }
+  return full;
 }
 
 function getDataRows_(sheet) {
@@ -1035,6 +1091,7 @@ function doGet() {
     var registered = countRegistered_(rows);
     var spotsLeft = Math.max(0, cfg.capacity - registered);
     var pastDeadline = isPastDeadline_(new Date(), cfg.deadlineIst);
+    var fullEvents = getFullEvents_(rows, cfg);
 
     var reason = "OPEN";
     var open = true;
@@ -1053,6 +1110,7 @@ function doGet() {
       spotsLeft: spotsLeft,
       open: open,
       reason: reason,
+      fullEvents: fullEvents,
       deadlineIst: cfg.deadlineIst,
     });
   } catch (err) {
@@ -1216,6 +1274,25 @@ function doPost(e) {
         spotsLeft: 0,
         message: "Registrations are full.",
       });
+    }
+
+    // 3b. Per-event capacity check (E-Sports: Free Fire MAX capped at 30 teams)
+    var eventLimit = getEventLimit_(team.eventId, cfg);
+    if (eventLimit > 0) {
+      var eventCount = countEventRegistered_(rows, team.eventId);
+      if (eventCount >= eventLimit) {
+        return jsonResponse_({
+          ok: false,
+          code: "EVENT_FULL",
+          eventId: team.eventId,
+          field: "eventId",
+          fullEvents: getFullEvents_(rows, cfg),
+          message:
+            "Maximum registrations reached for " +
+            team.eventName +
+            ". Please choose another event.",
+        });
+      }
     }
 
     // 4. Duplicate email, team name, project title, and Transaction ID checks

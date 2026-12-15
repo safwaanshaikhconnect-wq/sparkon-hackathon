@@ -774,6 +774,163 @@ async function runTests() {
     assert.equal(env.getLockStats().maxConcurrentHolders, 1);
   });
 
+  await test("9. E-Sports 30-team cap (configurable via ESPORTS_CAPACITY) rejects excess with EVENT_FULL while keeping other events open", async () => {
+    const env = createAppsScriptSandbox();
+
+    // 1. Default ESPORTS_CAPACITY allows registration & doGet reports fullEvents: []
+    const initStatus = env.callGet();
+    assert.equal(initStatus.ok, true);
+    assert.deepEqual(initStatus.fullEvents, []);
+
+    // 2. Set ESPORTS_CAPACITY to 2 and seed 1 historical "E-Sports" row + 1 new squad
+    env.scriptProps.set("ESPORTS_CAPACITY", "2");
+    const masterSheet = env.sandbox.getSheet_(env.sandbox.getConfig_());
+    const historicalRow = new Array(32).fill("");
+    historicalRow[0] = "2026-12-10 10:00:00 IST";
+    historicalRow[1] = "SPK-0001";
+    historicalRow[2] = "Day 1 — Non-Technical";
+    historicalRow[3] = "E-Sports";
+    historicalRow[5] = "Old Legends";
+    historicalRow[11] = "4";
+    historicalRow[12] = "Hist Lead";
+    historicalRow[13] = "9876500100";
+    historicalRow[14] = "histff@kahe.edu";
+    masterSheet.appendRow(historicalRow);
+
+    const ff2 = env.callPost(
+      makeDeferredPayload({
+        submissionKey: "ff-2",
+        eventId: "esports",
+        eventName: "E-Sports: Free Fire MAX",
+        teamName: "Booyah Squad",
+        teamSize: 4,
+        leader: { fullName: "Lead FF2", phone: "9876500200", email: "ff2@kahe.edu" },
+        members: makeMembers(3),
+      })
+    );
+    assert.equal(ff2.ok, true);
+    assert.equal(ff2.registrationId, "SPK-0002");
+
+    // 3. doGet now keeps overall open=true while flagging esports in fullEvents
+    const statusFull = env.callGet();
+    assert.equal(statusFull.open, true);
+    assert.equal(statusFull.reason, "OPEN");
+    assert.deepEqual(statusFull.fullEvents, ["esports"]);
+
+    // 4. Idempotent retry of squad #2 still succeeds
+    const ff2Retry = env.callPost(
+      makeDeferredPayload({
+        submissionKey: "ff-2",
+        eventId: "esports",
+        eventName: "E-Sports: Free Fire MAX",
+        teamName: "Booyah Squad",
+        teamSize: 4,
+        leader: { fullName: "Lead FF2", phone: "9876500200", email: "ff2@kahe.edu" },
+        members: makeMembers(3),
+      })
+    );
+    assert.equal(ff2Retry.ok, true);
+    assert.equal(ff2Retry.deduped, true);
+
+    // 5. 3rd E-Sports squad is rejected with EVENT_FULL without adding a row
+    const rowsBeforeReject = env.rows.length;
+    const esportsTabBefore = env.sheets.get("E-Sports").rows.length;
+    const ff3 = env.callPost(
+      makeDeferredPayload({
+        submissionKey: "ff-3",
+        eventId: "esports",
+        eventName: "E-Sports: Free Fire MAX",
+        teamName: "Late Drop",
+        teamSize: 4,
+        leader: { fullName: "Lead FF3", phone: "9876500300", email: "ff3@kahe.edu" },
+        members: makeMembers(3),
+      })
+    );
+    assert.equal(ff3.ok, false);
+    assert.equal(ff3.code, "EVENT_FULL");
+    assert.equal(ff3.eventId, "esports");
+    assert.equal(ff3.field, "eventId");
+    assert.ok(ff3.message.includes("Maximum registrations reached"));
+    assert.ok(ff3.fullEvents.includes("esports"));
+    assert.equal(env.rows.length, rowsBeforeReject);
+    assert.equal(env.sheets.get("E-Sports").rows.length, esportsTabBefore);
+
+    // 6. Other events remain completely open
+    const hackOk = env.callPost(
+      makeDeferredPayload({
+        submissionKey: "hack-still-open",
+        eventId: "hackathon",
+        eventName: "Hackathon",
+        teamName: "Green Devs",
+        teamSize: 2,
+        leader: { fullName: "Hack Lead", phone: "9876500400", email: "hacklead@kahe.edu" },
+        members: [{ fullName: "Hack M2", phone: "9876500401", email: "hackm2@kahe.edu" }],
+      })
+    );
+    assert.equal(hackOk.ok, true);
+
+    // 7. Existing E-Sports squad can still submit Phase 2 payment proof even while E-Sports is full
+    const confirmFf2 = env.callPost({
+      action: "confirm_payment",
+      token: "test-secret-token",
+      elapsedMs: 4000,
+      honeypot: "",
+      registrationId: "SPK-0002",
+      leaderEmail: "ff2@kahe.edu",
+      transactionId: "UTRFF0002",
+      paymentProof: {
+        fileName: "ff2.png",
+        mimeType: "image/png",
+        base64: SAMPLE_PNG_BASE64,
+      },
+    });
+    assert.equal(confirmFf2.ok, true);
+
+    // 8. Concurrent race on last E-Sports spot: only 1 succeeds, other gets EVENT_FULL
+    const raceEnv = createAppsScriptSandbox();
+    raceEnv.scriptProps.set("ESPORTS_CAPACITY", "1");
+    const [raceA, raceB] = await Promise.all([
+      Promise.resolve().then(() =>
+        raceEnv.callPost(
+          makeDeferredPayload({
+            submissionKey: "race-ff-1",
+            eventId: "esports",
+            eventName: "E-Sports: Free Fire MAX",
+            teamName: "Alpha Squad",
+            teamSize: 4,
+            leader: { fullName: "Alpha 1", phone: "9876501001", email: "alpha1@kahe.edu" },
+            members: [
+              { fullName: "A2", phone: "9876501002", email: "a2@kahe.edu" },
+              { fullName: "A3", phone: "9876501003", email: "a3@kahe.edu" },
+              { fullName: "A4", phone: "9876501004", email: "a4@kahe.edu" },
+            ],
+          })
+        )
+      ),
+      Promise.resolve().then(() =>
+        raceEnv.callPost(
+          makeDeferredPayload({
+            submissionKey: "race-ff-2",
+            eventId: "esports",
+            eventName: "E-Sports: Free Fire MAX",
+            teamName: "Beta Squad",
+            teamSize: 4,
+            leader: { fullName: "Beta 1", phone: "9876502001", email: "beta1@kahe.edu" },
+            members: [
+              { fullName: "B2", phone: "9876502002", email: "b2@kahe.edu" },
+              { fullName: "B3", phone: "9876502003", email: "b3@kahe.edu" },
+              { fullName: "B4", phone: "9876502004", email: "b4@kahe.edu" },
+            ],
+          })
+        )
+      ),
+    ]);
+    assert.equal(raceA.ok, true);
+    assert.equal(raceB.ok, false);
+    assert.equal(raceB.code, "EVENT_FULL");
+    assert.equal(raceEnv.rows.length, 2); // 1 header + 1 data row
+  });
+
   console.log(`\nAll ${passed} automated SPARKON 2K26 tests passed!`);
 }
 
