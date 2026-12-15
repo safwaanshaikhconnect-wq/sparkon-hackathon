@@ -27,7 +27,7 @@ var DEFAULT_DEADLINE_IST = "2026-12-19T23:59:59+05:30";
 var DEFAULT_SHEET_NAME = "Registrations";
 var DEFAULT_PAYMENT_FOLDER_NAME = "SPARKON_2K26_Payment_Proofs";
 var WHATSAPP_GROUP_URL =
-  "https://chat.whatsapp.com/HFzUVeySuBEEYypBtmZrJl?s=cl&p=a&iam=2";
+  "https://chat.whatsapp.com/JKOzyfNJech3YB8Zh51tOt?s=qt&p=a&iam=2";
 var FEE_PER_PERSON_INR = 100;
 var MAX_PAYMENT_BASE64_LEN = 2200000;
 var MIN_ELAPSED_MS = 3000;

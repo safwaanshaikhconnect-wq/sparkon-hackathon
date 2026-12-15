@@ -168,7 +168,8 @@ export const REGISTRATION_CONFIG = {
     (process.env.NEXT_PUBLIC_PAYMENT_LINK_URL ?? "").trim() ||
     TEMPORARY_PAYMENT_LINK,
   whatsappGroupUrl:
-    "https://chat.whatsapp.com/HFzUVeySuBEEYypBtmZrJl?s=cl&p=a&iam=2",
+    "https://chat.whatsapp.com/JKOzyfNJech3YB8Zh51tOt?s=qt&p=a&iam=2",
+  whatsappGroupQrUrl: "/whatsapp-group-qr.jpg",
   isTemporaryPaymentLink:
     !(process.env.NEXT_PUBLIC_PAYMENT_LINK_URL ?? "").trim() ||
     (process.env.NEXT_PUBLIC_PAYMENT_LINK_URL ?? "").trim() ===

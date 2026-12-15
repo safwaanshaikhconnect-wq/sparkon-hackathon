@@ -1148,6 +1148,25 @@ export function RegistrationPageClient() {
                 Join the official SPARKON 2K26 WhatsApp group for payment link
                 updates, schedules, and hall allocations.
               </p>
+              <div className="mt-4 flex flex-col items-center">
+                <a
+                  href={REGISTRATION_CONFIG.whatsappGroupUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Scan or tap to join SPARKON Participants WhatsApp group"
+                  className="block overflow-hidden rounded-2xl border border-[var(--border)] bg-white p-1.5 shadow-sm transition-transform hover:scale-[1.02]"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={REGISTRATION_CONFIG.whatsappGroupQrUrl}
+                    alt="SPARKON - Participants WhatsApp group QR code"
+                    className="w-48 sm:w-52 h-auto rounded-xl object-contain"
+                  />
+                </a>
+                <p className="mt-2 text-[11px] text-[var(--muted)]">
+                  Scan QR with WhatsApp or tap the button below
+                </p>
+              </div>
               <a
                 href={REGISTRATION_CONFIG.whatsappGroupUrl}
                 target="_blank"

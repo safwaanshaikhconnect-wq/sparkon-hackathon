@@ -337,17 +337,42 @@ export function ConfirmPaymentClient() {
               organising team.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-6 rounded-2xl border border-[var(--border-lime)] bg-[var(--bg)]/80 p-5 max-w-md mx-auto">
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--lime)]">
+                Official Participants Group
+              </p>
+              <div className="mt-3 flex flex-col items-center">
+                <a
+                  href={REGISTRATION_CONFIG.whatsappGroupUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Scan or tap to join SPARKON Participants WhatsApp group"
+                  className="block overflow-hidden rounded-2xl border border-[var(--border)] bg-white p-1.5 shadow-sm transition-transform hover:scale-[1.02]"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={REGISTRATION_CONFIG.whatsappGroupQrUrl}
+                    alt="SPARKON - Participants WhatsApp group QR code"
+                    className="w-44 sm:w-48 h-auto rounded-xl object-contain"
+                  />
+                </a>
+                <p className="mt-2 text-[11px] text-[var(--muted)]">
+                  Scan QR with WhatsApp or tap below to join
+                </p>
+              </div>
               <a
                 href={REGISTRATION_CONFIG.whatsappGroupUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--lime)] hover:bg-[var(--lime-bright)] text-[#111111] px-6 py-3.5 text-xs sm:text-sm font-display font-bold uppercase tracking-wide transition-all hover:scale-[1.02] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lime)]"
+                className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-full bg-[var(--lime)] hover:bg-[var(--lime-bright)] text-[#111111] px-6 py-3 text-xs sm:text-sm font-display font-bold uppercase tracking-wide transition-all hover:scale-[1.02] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lime)]"
               >
                 <MessageCircle size={16} />
                 <span>Join WhatsApp Group</span>
                 <ExternalLink size={14} />
               </a>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <KineticButton variant="outline" href="/">
                 Back to Home
               </KineticButton>
