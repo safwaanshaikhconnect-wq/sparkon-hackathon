@@ -142,7 +142,7 @@ export const JOURNEY_STEPS: JourneyStep[] = [
     id: "win",
     title: "WIN",
     description:
-      "Compete for the ₹21,000 prize pool, merit honours, and official participation certificates at 1:00 PM on Day 2.",
+      "Compete for the ₹14,500 prize pool, merit honours, and official participation certificates at 1:00 PM on Day 2.",
     rotationClass: "lg:rotate-6 lg:-translate-y-2",
   },
 ];
@@ -315,8 +315,8 @@ export const SCHEDULE_PHASES: SchedulePhase[] = [
 export const PRIZES: PrizeTier[] = [
   {
     rank: "Cash Prizes",
-    amount: "₹21,000 TOTAL",
-    ringLabel: "₹21,000 POOL • ₹21,000 POOL • ",
+    amount: "₹14,500 TOTAL",
+    ringLabel: "₹14,500 POOL • ₹14,500 POOL • ",
     subtitle: "Cash awards across all 6 Day-1 competitions & Project Expo",
     align: "right",
   },
@@ -371,7 +371,7 @@ export const FAQS: FaqItem[] = [
     number: "06",
     question: "What is the registration fee, deadline, and Day 2 prize rule?",
     answer:
-      "Registration closes on 19 December 2026 and the fee is ₹100 per participant (₹21,000 total prize pool). Prize distribution starts at 1:00 PM on Day 2 (December 22) — finalists must report on time and winners must be present in person, or prizes forfeit to the next-ranked team.",
+      "Registration closes on 19 December 2026 and the fee is ₹100 per participant (₹14,500 total prize pool). Prize distribution starts at 1:00 PM on Day 2 (December 22) — finalists must report on time and winners must be present in person, or prizes forfeit to the next-ranked team.",
   },
 ];
 

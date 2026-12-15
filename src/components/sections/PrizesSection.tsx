@@ -109,7 +109,7 @@ function PrizePedestal({ tier }: { tier: PrizeTier }) {
   );
 }
 
-const POOL_TOTAL = 21000;
+const POOL_TOTAL = 14500;
 
 function formatInr(n: number): string {
   return n.toLocaleString("en-IN");
@@ -179,7 +179,7 @@ function PrizePoolHero() {
 
         <p
           className="mt-6 font-display font-black leading-none tracking-tighter text-[var(--lime)] text-[4.2rem] sm:text-[8rem] md:text-[10rem] drop-shadow-[0_0_40px_rgba(200,255,46,0.55)]"
-          aria-label="Rupees 21,000 total prize pool"
+          aria-label="Rupees 14,500 total prize pool"
         >
           <span aria-hidden="true" className="align-top text-[0.5em] mr-1 sm:mr-2">
             ₹
