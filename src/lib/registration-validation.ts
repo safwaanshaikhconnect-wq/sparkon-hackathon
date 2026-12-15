@@ -1,5 +1,6 @@
 import {
   EVENT_MAP,
+  getFeePerPersonInr,
   REGISTRATION_CONFIG,
   type EventId,
   type EventSelection,
@@ -449,7 +450,7 @@ export function buildSubmissionPayload(
   const rawTeam = data.teamName.trim();
   const normalizedTeamName =
     rawTeam || (teamSize === 1 ? `Solo — ${data.leader.fullName.trim()}` : "");
-  const feePerPerson = REGISTRATION_CONFIG.feePerPersonInr;
+  const feePerPerson = getFeePerPersonInr(eventId);
 
   const includePayment = requirePayment || data.paymentProof !== null;
 

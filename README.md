@@ -13,7 +13,7 @@ Jointly organised by the **Rotaract Club of Karpagam Academy of Higher Education
   - **AI Quiz (AIQ)** (Individual `1` member only, Day 1 3:00 PM MCQ prelims + Day 2 11:00 AM Top-5 buzzer final, devices banned)
   - **Hackathon** (`2–4` members, 7 hrs build 10:15 AM–5:15 PM, 6 sealed SDG problem statements at start)
 - **Day 1 — Non-Technical Events (Dec 21, 2026):**
-  - **E-Sports: Free Fire MAX** (`4` players + `1` optional substitute = `4–5` members, Clash Squad 4v4 knockout)
+  - **E-Sports: Free Fire MAX** (`4` players fixed, ₹50/player, Clash Squad 4v4 knockout)
   - **Video Creation** (`1–3` members, Day 1 full-event shoot, submit reel on Day 2; winning reels displayed at Prize Distribution)
   - **AI Debate** (`2` members fixed, Prop vs Opp knockout, devices banned)
 - **Day 2 — Project Expo (Dec 22, 2026 | 9:00 AM – 12:00 PM, Setup 8:00–8:45 AM):**
@@ -52,7 +52,7 @@ Listed in [`.env.example`](.env.example):
 ## 2. Google Sheets, Drive Proofs & Apps Script Setup (`/apps-script/Code.gs`)
 
 ### Fee & Two-Phase Payment Flow
-- Registration fee is **₹100 per person** (`teamSize × 100`, recomputed server-side in `Code.gs`).
+- Registration fee is **₹100 per person** (**₹50 per player** for **E-Sports: Free Fire MAX**), recomputed server-side in `Code.gs`.
 - **Phase 1 (`PAYMENT_MODE=deferred`, default):** Participants register immediately without payment proof and receive `SPK-0001` with `Payment Status = "Awaiting Payment"`.
 - **Phase 2 (when college payment link arrives):**
   1. Set `NEXT_PUBLIC_PAYMENT_MODE=required` and `NEXT_PUBLIC_PAYMENT_LINK_URL=<final-url>` in Cloudflare (and optionally `PAYMENT_REQUIRED=true` in Apps Script Script Properties) so new registrations pay directly inside `/register`.

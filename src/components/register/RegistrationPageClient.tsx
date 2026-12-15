@@ -25,6 +25,7 @@ import {
   DAY1_EVENTS,
   EVENT_MAP,
   EXPO_META,
+  getFeePerPersonInr,
   REGISTRATION_CONFIG,
   type EventId,
   type EventSelection,
@@ -858,7 +859,8 @@ export function RegistrationPageClient() {
     );
   };
 
-  const totalAmountInr = teamSize * REGISTRATION_CONFIG.feePerPersonInr;
+  const feePerPersonInr = getFeePerPersonInr(formData.eventId);
+  const totalAmountInr = teamSize * feePerPersonInr;
 
   const handleProofFileChange = async (
     e: React.ChangeEvent<HTMLInputElement>
@@ -946,7 +948,7 @@ export function RegistrationPageClient() {
   } else {
     reviewRows.push({
       label: "Registration fee",
-      value: `₹${totalAmountInr} (₹${REGISTRATION_CONFIG.feePerPersonInr} × ${teamSize}) • Payment link will be sent via email & WhatsApp`,
+      value: `₹${totalAmountInr} (₹${feePerPersonInr} × ${teamSize}) • Payment link will be sent via email & WhatsApp`,
     });
   }
 
@@ -1522,9 +1524,7 @@ export function RegistrationPageClient() {
                       >
                         <div className="flex items-center justify-between mb-4">
                           <p className="font-display text-sm font-bold uppercase tracking-wide text-[var(--lime)]">
-                            {formData.eventId === "esports" && idx === 3
-                              ? "Member 5 (Optional Substitute)"
-                              : `Member ${idx + 2}`}
+                            Member {idx + 2}
                           </p>
                           {canRemove && (
                             <button
@@ -1631,7 +1631,7 @@ export function RegistrationPageClient() {
                       Registration payment
                     </h2>
                     <p className="text-xs sm:text-sm text-[var(--muted)] mt-1">
-                      ₹{REGISTRATION_CONFIG.feePerPersonInr} per person &bull;{" "}
+                      ₹{feePerPersonInr} per person &bull;{" "}
                       enter your Transaction ID and upload proof below.
                     </p>
                   </div>
@@ -1644,7 +1644,7 @@ export function RegistrationPageClient() {
                           Total payable
                         </p>
                         <p className="text-xs text-[var(--muted)] mt-0.5">
-                          ₹{REGISTRATION_CONFIG.feePerPersonInr} &times;{" "}
+                          ₹{feePerPersonInr} &times;{" "}
                           {teamSize}{" "}
                           {teamSize === 1 ? "participant" : "participants"}
                         </p>

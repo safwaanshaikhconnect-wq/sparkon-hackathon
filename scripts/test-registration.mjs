@@ -344,7 +344,7 @@ async function runTests() {
     assert.deepEqual(validation.getAllowedTeamSizeBounds("datathon"), { min: 1, max: 4 });
     assert.deepEqual(validation.getAllowedTeamSizeBounds("ai-quiz"), { min: 1, max: 1 });
     assert.deepEqual(validation.getAllowedTeamSizeBounds("hackathon"), { min: 2, max: 4 });
-    assert.deepEqual(validation.getAllowedTeamSizeBounds("esports"), { min: 4, max: 5 });
+    assert.deepEqual(validation.getAllowedTeamSizeBounds("esports"), { min: 4, max: 4 });
     assert.deepEqual(validation.getAllowedTeamSizeBounds("reel-making"), { min: 1, max: 3 });
     assert.deepEqual(validation.getAllowedTeamSizeBounds("debate"), { min: 2, max: 2 });
     assert.deepEqual(validation.getAllowedTeamSizeBounds("expo"), { min: 1, max: 5 });
@@ -369,25 +369,36 @@ async function runTests() {
     const soloHack = validation.validateRegistrationForm({ ...baseForm, members: [] }, { requirePayment: false });
     assert.ok(soloHack.teamSize);
 
-    // E-Sports squad of 5 (4 + 1 sub) -> ₹500
-    const squad5Form = {
+    // E-Sports fixed squad of 4 -> ₹200 (5th member rejected)
+    const squad4Form = {
       ...baseForm,
       eventId: "esports",
       members: [
         { id: "m1", fullName: "P2", phone: "9876500001", email: "p2@kahe.edu" },
         { id: "m2", fullName: "P3", phone: "9876500002", email: "p3@kahe.edu" },
         { id: "m3", fullName: "P4", phone: "9876500003", email: "p4@kahe.edu" },
-        { id: "m4", fullName: "Sub 5", phone: "9876500004", email: "p5@kahe.edu" },
       ],
     };
-    assert.deepEqual(validation.validateRegistrationForm(squad5Form, { requirePayment: false }), {});
-    const squad5Payload = validation.buildSubmissionPayload(
-      squad5Form,
+    assert.deepEqual(validation.validateRegistrationForm(squad4Form, { requirePayment: false }), {});
+    const squad4Payload = validation.buildSubmissionPayload(
+      squad4Form,
       { token: "t", submissionKey: "k", elapsedMs: 4000, honeypot: "" },
       { requirePayment: false }
     );
-    assert.equal(squad5Payload.teamSize, 5);
-    assert.equal(squad5Payload.totalAmountInr, 500);
+    assert.equal(squad4Payload.teamSize, 4);
+    assert.equal(squad4Payload.feePerPerson, 50);
+    assert.equal(squad4Payload.totalAmountInr, 200);
+    const squad5Errs = validation.validateRegistrationForm(
+      {
+        ...squad4Form,
+        members: [
+          ...squad4Form.members,
+          { id: "m4", fullName: "Extra 5", phone: "9876500004", email: "p5@kahe.edu" },
+        ],
+      },
+      { requirePayment: false }
+    );
+    assert.ok(squad5Errs.teamSize);
   });
 
   await test("2. Backend enforces Rulebook v1.1 team sizes & writes 32 columns including Member 5", async () => {
@@ -413,9 +424,13 @@ async function runTests() {
       env.callPost(makeDeferredPayload({ eventId: "reel-making", teamSize: 4, members: makeMembers(3) })).code,
       "VALIDATION_ERROR"
     );
-    // E-Sports duo -> rejected (needs 4-5)
+    // E-Sports duo or 5-player -> rejected (strictly 4)
     assert.equal(
       env.callPost(makeDeferredPayload({ eventId: "esports", teamSize: 2 })).code,
+      "VALIDATION_ERROR"
+    );
+    assert.equal(
+      env.callPost(makeDeferredPayload({ eventId: "esports", teamSize: 5, members: makeMembers(4) })).code,
       "VALIDATION_ERROR"
     );
 
@@ -612,7 +627,7 @@ async function runTests() {
       })
     );
     assert.equal(validReq.ok, true);
-    assert.equal(validReq.amountInr, 400);
+    assert.equal(validReq.amountInr, 200);
     assert.equal(validReq.paymentStatus, "Pending Verification");
     assert.ok(env.sheets.get("E-Sports"));
     assert.equal(env.driveFiles.length, 1);

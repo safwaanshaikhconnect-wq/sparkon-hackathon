@@ -76,6 +76,7 @@ var EVENT_RULES = {
     sheetTab: "Datathon",
     min: 1,
     max: 4,
+    feePerPerson: 100,
   },
   "ai-quiz": {
     title: "AI Quiz (AIQ)",
@@ -83,6 +84,7 @@ var EVENT_RULES = {
     sheetTab: "AI Quiz",
     min: 1,
     max: 1,
+    feePerPerson: 100,
   },
   hackathon: {
     title: "Hackathon",
@@ -90,13 +92,15 @@ var EVENT_RULES = {
     sheetTab: "Hackathon",
     min: 2,
     max: 4,
+    feePerPerson: 100,
   },
   esports: {
     title: "E-Sports: Free Fire MAX",
     category: "Day 1 — Non-Technical",
     sheetTab: "E-Sports",
     min: 4,
-    max: 5,
+    max: 4,
+    feePerPerson: 50,
   },
   "reel-making": {
     title: "Video Creation",
@@ -104,6 +108,7 @@ var EVENT_RULES = {
     sheetTab: "Reel-Making",
     min: 1,
     max: 3,
+    feePerPerson: 100,
   },
   debate: {
     title: "AI Debate",
@@ -111,6 +116,7 @@ var EVENT_RULES = {
     sheetTab: "Debate",
     min: 2,
     max: 2,
+    feePerPerson: 100,
   },
   expo: {
     title: "Project Expo",
@@ -118,6 +124,7 @@ var EVENT_RULES = {
     sheetTab: "Student Expo",
     min: 1,
     max: 5,
+    feePerPerson: 100,
   },
 };
 
@@ -613,7 +620,8 @@ function validatePayload_(payload, paymentRequired) {
     };
   }
 
-  var amountInr = teamSize * FEE_PER_PERSON_INR;
+  var feePerPerson = eventRule && eventRule.feePerPerson ? eventRule.feePerPerson : FEE_PER_PERSON_INR;
+  var amountInr = teamSize * feePerPerson;
 
   return {
     valid: true,
@@ -630,6 +638,7 @@ function validatePayload_(payload, paymentRequired) {
       department: department,
       yearOfStudy: yearOfStudy,
       teamSize: teamSize,
+      feePerPerson: feePerPerson,
       amountInr: amountInr,
       paymentStatus: paymentStatus,
       transactionId: transactionId,
@@ -729,7 +738,7 @@ function sendLeaderConfirmationEmail_(regId, team) {
       "Registration Fee: Rs. " +
         team.amountInr +
         " (Rs. " +
-        FEE_PER_PERSON_INR +
+        (team.feePerPerson || FEE_PER_PERSON_INR) +
         " per person)"
     );
     if (team.transactionId) {

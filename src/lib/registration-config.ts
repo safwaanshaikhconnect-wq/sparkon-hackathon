@@ -27,6 +27,7 @@ export interface RegistrationEventMeta {
   sheetCategory: RegistrationEventCategory;
   minTeamSize: number;
   maxTeamSize: number;
+  feePerPersonInr: number;
   teamSizeLabel: string;
   duration: string;
   highlightRule: string;
@@ -40,6 +41,7 @@ export const DAY1_EVENTS: readonly RegistrationEventMeta[] = [
     sheetCategory: "Day 1 — Technical",
     minTeamSize: 1,
     maxTeamSize: 4,
+    feePerPersonInr: 100,
     teamSizeLabel: "1–4 Members",
     duration: "3 Hours Build",
     highlightRule:
@@ -52,6 +54,7 @@ export const DAY1_EVENTS: readonly RegistrationEventMeta[] = [
     sheetCategory: "Day 1 — Technical",
     minTeamSize: 1,
     maxTeamSize: 1,
+    feePerPersonInr: 100,
     teamSizeLabel: "Individual (1 Member)",
     duration: "Day 1 + Day 2 Final",
     highlightRule:
@@ -64,6 +67,7 @@ export const DAY1_EVENTS: readonly RegistrationEventMeta[] = [
     sheetCategory: "Day 1 — Technical",
     minTeamSize: 2,
     maxTeamSize: 4,
+    feePerPersonInr: 100,
     teamSizeLabel: "2–4 Members",
     duration: "7 Hours Build",
     highlightRule:
@@ -75,11 +79,12 @@ export const DAY1_EVENTS: readonly RegistrationEventMeta[] = [
     category: "Non-Technical",
     sheetCategory: "Day 1 — Non-Technical",
     minTeamSize: 4,
-    maxTeamSize: 5,
-    teamSizeLabel: "4 Players + 1 Sub",
+    maxTeamSize: 4,
+    feePerPersonInr: 50,
+    teamSizeLabel: "4 Players (Fixed)",
     duration: "Day 1 + Day 2 Final",
     highlightRule:
-      "Clash Squad 4v4 (4 main players + 1 optional substitute) • Dedicated organiser network • No emulators or hacks.",
+      "₹50 per player (₹200/squad) • Clash Squad 4v4 (strictly 4 players) • Dedicated organiser network • No emulators or hacks.",
   },
   {
     id: "reel-making",
@@ -88,6 +93,7 @@ export const DAY1_EVENTS: readonly RegistrationEventMeta[] = [
     sheetCategory: "Day 1 — Non-Technical",
     minTeamSize: 1,
     maxTeamSize: 3,
+    feePerPersonInr: 100,
     teamSizeLabel: "1–3 Members",
     duration: "Day 1 Shoot • Day 2 Submit",
     highlightRule:
@@ -100,6 +106,7 @@ export const DAY1_EVENTS: readonly RegistrationEventMeta[] = [
     sheetCategory: "Day 1 — Non-Technical",
     minTeamSize: 2,
     maxTeamSize: 2,
+    feePerPersonInr: 100,
     teamSizeLabel: "2 Members (Fixed)",
     duration: "Day 1 (4:00–6:00 PM)",
     highlightRule:
@@ -116,6 +123,7 @@ export const EXPO_META = {
   timeLabel: "9:00 AM – 12:00 PM",
   minTeamSize: 1,
   maxTeamSize: 5,
+  feePerPersonInr: 100,
   teamSizeLabel: "1–5 Members • Existing Project",
   duration: "9:00 AM – 12:00 PM",
   highlightRule:
@@ -136,6 +144,13 @@ export const EVENT_MAP: Record<EventId, RegistrationEventMeta> = {
   debate: DAY1_EVENTS[5],
   expo: EXPO_META,
 };
+
+export function getFeePerPersonInr(eventId: EventSelection): number {
+  if (eventId && Object.prototype.hasOwnProperty.call(EVENT_MAP, eventId)) {
+    return EVENT_MAP[eventId as EventId].feePerPersonInr;
+  }
+  return REGISTRATION_CONFIG.feePerPersonInr;
+}
 
 const TEMPORARY_PAYMENT_LINK = "https://example.com/sparkon-2k26-payment";
 const PAYMENT_MODE: PaymentMode =

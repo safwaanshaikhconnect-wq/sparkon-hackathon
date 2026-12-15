@@ -376,11 +376,13 @@ export function ConfirmPaymentClient() {
                     Registration Fee
                   </p>
                   <p className="text-sm font-semibold text-[var(--fg)] mt-0.5">
-                    ₹{REGISTRATION_CONFIG.feePerPersonInr} per person
-                    <span className="text-xs font-normal text-[var(--muted)]">
-                      {" "}
-                      (₹100 Solo &bull; ₹200 Duo &bull; ₹300 Trio &bull; ₹400
-                      Team of 4 &bull; ₹500 Team of 5)
+                    ₹{REGISTRATION_CONFIG.feePerPersonInr} per person{" "}
+                    <span className="text-[var(--lime)]">
+                      (E-Sports: ₹50 per player)
+                    </span>
+                    <span className="block text-xs font-normal text-[var(--muted)] mt-0.5">
+                      Other events: ₹100–₹500 (1–5 members) &bull; E-Sports: ₹200
+                      (4 players)
                     </span>
                   </p>
                 </div>

@@ -208,13 +208,13 @@ export const COMPETITIONS: CompetitionEvent[] = [
     title: "E-Sports: Free Fire MAX",
     category: "Non-Technical",
     minTeamSize: 4,
-    maxTeamSize: 5,
-    teamSizeLabel: "4 Players + 1 Sub",
+    maxTeamSize: 4,
+    teamSizeLabel: "4 Players (Fixed)",
     duration: "Day 1 Bracket + Day 2 Final",
     summary:
       "16 squads clash 4v4 in Free Fire MAX Clash Squad organiser custom rooms across a single-elimination bracket leading to Day 2's big-screen final.",
     rules: [
-      "Squad of 4 players + 1 optional registered substitute (substitute may swap between matches with referee approval)",
+      "Squad of strictly 4 players (no substitutes) • Registration fee: ₹50 per player (₹200/squad)",
       "Single elimination Clash Squad 4v4: Round of 16–Semifinals on Day 1 (Bo3, from 10:30 AM); Final Day 2 at 9:30 AM (Bo5)",
       "Runs only on organisers' dedicated network (no college Wi-Fi) • Bring updated Free Fire MAX phone, power bank & college ID",
       "Emulators, hacks, scripts, assist software, account sharing, and spectator coaching are strictly banned",
@@ -347,7 +347,7 @@ export const FAQS: FaqItem[] = [
     number: "02",
     question: "What are the revised team size limits in Rulebook v1.1?",
     answer:
-      "Datathon: 1–4 members • AI Quiz (AIQ): Individual (1 member only) • Hackathon: 2–4 members • E-Sports (Free Fire MAX): 4 players + 1 optional substitute (4–5 members) • Video Creation: 1–3 members • AI Debate: 2 members fixed • Project Expo: 1–5 members.",
+      "Datathon: 1–4 members • AI Quiz (AIQ): Individual (1 member only) • Hackathon: 2–4 members • E-Sports (Free Fire MAX): 4 players fixed (₹50/player) • Video Creation: 1–3 members • AI Debate: 2 members fixed • Project Expo: 1–5 members.",
   },
   {
     number: "03",
@@ -371,7 +371,7 @@ export const FAQS: FaqItem[] = [
     number: "06",
     question: "What is the registration fee, deadline, and Day 2 prize rule?",
     answer:
-      "Registration closes on 19 December 2026 and the fee is ₹100 per participant (₹14,500 total prize pool). Prize distribution starts at 1:00 PM on Day 2 (December 22) — finalists must report on time and winners must be present in person, or prizes forfeit to the next-ranked team.",
+      "Registration closes on 19 December 2026. The fee is ₹100 per participant (₹50 per player for E-Sports: Free Fire MAX) with a ₹14,500 total prize pool. Prize distribution starts at 1:00 PM on Day 2 (December 22) — finalists must report on time and winners must be present in person, or prizes forfeit to the next-ranked team.",
   },
 ];
 
