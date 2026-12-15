@@ -13,6 +13,7 @@ import {
   ExternalLink,
   ImageIcon,
   Lock,
+  MessageCircle,
   Pencil,
   Plus,
   RefreshCw,
@@ -1137,8 +1138,28 @@ export function RegistrationPageClient() {
               </p>
             )}
 
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <KineticButton variant="primary" href="/">
+            <div className="mt-6 rounded-2xl border border-[var(--border-lime)] bg-[var(--bg)]/80 p-5 max-w-md mx-auto">
+              <p className="text-xs font-bold uppercase tracking-wider text-[var(--lime)]">
+                Next Step &bull; Mandatory
+              </p>
+              <p className="mt-1.5 text-xs sm:text-sm text-[var(--fg)]/90 leading-relaxed">
+                Join the official SPARKON 2K26 WhatsApp group for payment link
+                updates, schedules, and hall allocations.
+              </p>
+              <a
+                href={REGISTRATION_CONFIG.whatsappGroupUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-full bg-[var(--lime)] hover:bg-[var(--lime-bright)] text-[#111111] px-6 py-3 text-xs sm:text-sm font-display font-bold uppercase tracking-wide transition-all hover:scale-[1.02] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lime)]"
+              >
+                <MessageCircle size={16} />
+                <span>Join WhatsApp Group</span>
+                <ExternalLink size={14} />
+              </a>
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <KineticButton variant="outline" href="/">
                 Back to Home
               </KineticButton>
             </div>

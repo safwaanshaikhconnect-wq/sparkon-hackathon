@@ -26,6 +26,8 @@ var DEFAULT_CAPACITY = 200;
 var DEFAULT_DEADLINE_IST = "2026-12-19T23:59:59+05:30";
 var DEFAULT_SHEET_NAME = "Registrations";
 var DEFAULT_PAYMENT_FOLDER_NAME = "SPARKON_2K26_Payment_Proofs";
+var WHATSAPP_GROUP_URL =
+  "https://chat.whatsapp.com/HFzUVeySuBEEYypBtmZrJl?s=cl&p=a&iam=2";
 var FEE_PER_PERSON_INR = 100;
 var MAX_PAYMENT_BASE64_LEN = 2200000;
 var MIN_ELAPSED_MS = 3000;
@@ -743,6 +745,9 @@ function sendLeaderConfirmationEmail_(regId, team) {
       );
     }
     lines.push(
+      "",
+      "Join Official WhatsApp Group (for payment link, schedules & updates):",
+      WHATSAPP_GROUP_URL,
       "",
       "Dates: December 21 & 22, 2026 (Reporting 8:30–9:00 AM with College ID)",
       "Venue: Karpagam Academy of Higher Education (KAHE), Coimbatore",

@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   ExternalLink,
   ImageIcon,
+  MessageCircle,
   RefreshCw,
   Upload,
   X,
@@ -336,8 +337,18 @@ export function ConfirmPaymentClient() {
               organising team.
             </p>
 
-            <div className="mt-8 flex justify-center">
-              <KineticButton variant="primary" href="/">
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              <a
+                href={REGISTRATION_CONFIG.whatsappGroupUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-full bg-[var(--lime)] hover:bg-[var(--lime-bright)] text-[#111111] px-6 py-3.5 text-xs sm:text-sm font-display font-bold uppercase tracking-wide transition-all hover:scale-[1.02] active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lime)]"
+              >
+                <MessageCircle size={16} />
+                <span>Join WhatsApp Group</span>
+                <ExternalLink size={14} />
+              </a>
+              <KineticButton variant="outline" href="/">
                 Back to Home
               </KineticButton>
             </div>
