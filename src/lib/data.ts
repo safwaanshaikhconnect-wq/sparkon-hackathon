@@ -58,9 +58,9 @@ export interface FaqItem {
 }
 
 export const RULEBOOK_PDF = {
-  href: "/SPARKON_2K26_Rulebook_Revised.pdf",
-  downloadName: "SPARKON_2K26_Official_Rulebook_v1.1.pdf",
-  version: "Version 1.1",
+  href: "/SPARKON_2K26_Rulebook_Main.pdf",
+  downloadName: "SPARKON_2K26_Official_Rulebook_v1.2.pdf",
+  version: "Version 1.2",
 } as const;
 
 export const CONTACTS = {
@@ -234,7 +234,7 @@ export const COMPETITIONS: CompetitionEvent[] = [
     rules: [
       "Team size: 1–2 members (solo or duo) • One event per participant across SPARKON 2K26",
       "Filming: Capture video footage across the entire SPARKON 2K26 event on Day 1 (December 21)",
-      "Submission: Edit and submit your final reel on Day 2 (December 22) before the coordinator deadline",
+      "Submission: Edit into a 30–60s reel and submit by 10:30 AM on Day 2 (December 22); judging 10:30–11:45 AM",
       "Winning reels will be displayed on the big screen during the Day 2 Prize Distribution ceremony (1:00 PM)",
     ],
   },
@@ -300,7 +300,7 @@ export const SCHEDULE_PHASES: SchedulePhase[] = [
     phase: "Project Expo & Live Finals",
     time: "8:00 AM – 12:00 PM",
     detail:
-      "Exhibitor setup 8:00–8:45 AM; Video Creation reel submissions; Project Expo 9:00 AM–12:00 PM (judging 9:30–11:00 AM); E-Sports Final 9:30–10:30 AM; AI Quiz Final 11:00–11:45 AM.",
+      "Exhibitor setup 8:00–8:45 AM; Video Creation reel submission by 10:30 AM (judging 10:30–11:45 AM); Project Expo 9:00 AM–12:00 PM (judging 9:30–11:00 AM); E-Sports Final 9:30–10:30 AM; AI Quiz Final 11:00–11:45 AM.",
   },
   {
     number: "04",

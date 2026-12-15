@@ -188,6 +188,6 @@ export const REGISTRATION_CONFIG = {
     "SPARKON 2K26 | 21 & 22 December 2026 | KAHE, Coimbatore | Events & Project Expo",
   closingDateText: "Registration closes 19 December",
   consentLabel:
-    "I confirm all participants listed have read the SPARKON 2K26 Official Rulebook (v1.1), agreed to participate in only this 1 event, and entered accurate information.",
+    "I confirm all participants listed have read the SPARKON 2K26 Official Rulebook (v1.2), agreed to participate in only this 1 event, and entered accurate information.",
   successSessionKey: "sparkon_2k26_registration_receipt_v4",
 } as const;
