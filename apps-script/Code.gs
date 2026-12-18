@@ -24,7 +24,7 @@
 
 var DEFAULT_CAPACITY = 200;
 var DEFAULT_ESPORTS_CAPACITY = 30;
-var CLOSED_EVENTS = { esports: true };
+var CLOSED_EVENTS = { esports: true, "reel-making": true };
 var DEFAULT_DEADLINE_IST = "2026-12-19T23:59:59+05:30";
 var DEFAULT_SHEET_NAME = "Registrations";
 var DEFAULT_PAYMENT_FOLDER_NAME = "SPARKON_2K26_Payment_Proofs";
@@ -340,8 +340,16 @@ function getEventLimit_(eventId, cfg) {
 
 function getFullEvents_(rows, cfg) {
   var full = [];
+  for (var key in CLOSED_EVENTS) {
+    if (
+      Object.prototype.hasOwnProperty.call(CLOSED_EVENTS, key) &&
+      CLOSED_EVENTS[key]
+    ) {
+      full.push(key);
+    }
+  }
   if (
-    CLOSED_EVENTS.esports ||
+    full.indexOf("esports") === -1 &&
     countEventRegistered_(rows, "esports") >= cfg.esportsCapacity
   ) {
     full.push("esports");
@@ -1453,7 +1461,7 @@ function doPost(e) {
           (pi + 2) +
           "'s contact number is already registered for SPARKON 2K26. Each participant can join only 1 event.";
         var memPhoneErrs = {};
-        memPhoneErrs[memPhoneField] = memPhoneMsg;
+        memPhoneErrs[memPhoneField] = memPhoneMsg
         return jsonResponse_({
           ok: false,
           code: "DUPLICATE_PHONE",
