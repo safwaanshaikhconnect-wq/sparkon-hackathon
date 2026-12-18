@@ -11,6 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import { COMPETITIONS, type CompetitionCategory } from "@/lib/data";
+import { isEventClosed } from "@/lib/registration-config";
 import { KineticButton } from "@/components/shared/KineticButton";
 import { RulebookDownloadButton } from "@/components/shared/RulebookDownloadButton";
 
@@ -297,6 +298,11 @@ export function TracksSection() {
                           <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border border-[var(--border)] bg-[var(--bg)]/60 text-[var(--muted)]">
                             {comp.teamSizeLabel}
                           </span>
+                          {isEventClosed(comp.id) && (
+                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border border-red-400/40 bg-red-500/15 text-red-300">
+                              Registrations Closed
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -363,13 +369,19 @@ export function TracksSection() {
                               ))}
                             </ul>
 
-                            <KineticButton
-                              variant="outline"
-                              href={`/register?event=${comp.id}`}
-                              className="w-full"
-                            >
-                              Register for {comp.title}
-                            </KineticButton>
+                            {isEventClosed(comp.id) ? (
+                              <div className="w-full rounded-xl border border-red-400/40 bg-red-500/10 px-5 py-3 text-xs font-bold uppercase tracking-wider text-red-300 text-center">
+                                Registrations Closed for {comp.title}
+                              </div>
+                            ) : (
+                              <KineticButton
+                                variant="outline"
+                                href={`/register?event=${comp.id}`}
+                                className="w-full"
+                              >
+                                Register for {comp.title}
+                              </KineticButton>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -433,12 +445,18 @@ export function TracksSection() {
                     ))}
                   </ul>
 
-                  <KineticButton
-                    variant="outline"
-                    href={`/register?event=${activeComp.id}`}
-                  >
-                    Register for {activeComp.title}
-                  </KineticButton>
+                  {isEventClosed(activeComp.id) ? (
+                    <div className="inline-flex items-center justify-center rounded-xl border border-red-400/40 bg-red-500/10 px-6 py-3 text-xs font-bold uppercase tracking-wider text-red-300 text-center">
+                      Registrations Closed for {activeComp.title}
+                    </div>
+                  ) : (
+                    <KineticButton
+                      variant="outline"
+                      href={`/register?event=${activeComp.id}`}
+                    >
+                      Register for {activeComp.title}
+                    </KineticButton>
+                  )}
                 </div>
               </div>
             </div>

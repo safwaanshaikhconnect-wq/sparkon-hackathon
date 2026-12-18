@@ -24,6 +24,7 @@
 
 var DEFAULT_CAPACITY = 200;
 var DEFAULT_ESPORTS_CAPACITY = 30;
+var CLOSED_EVENTS = { esports: true };
 var DEFAULT_DEADLINE_IST = "2026-12-19T23:59:59+05:30";
 var DEFAULT_SHEET_NAME = "Registrations";
 var DEFAULT_PAYMENT_FOLDER_NAME = "SPARKON_2K26_Payment_Proofs";
@@ -339,7 +340,10 @@ function getEventLimit_(eventId, cfg) {
 
 function getFullEvents_(rows, cfg) {
   var full = [];
-  if (countEventRegistered_(rows, "esports") >= cfg.esportsCapacity) {
+  if (
+    CLOSED_EVENTS.esports ||
+    countEventRegistered_(rows, "esports") >= cfg.esportsCapacity
+  ) {
     full.push("esports");
   }
   return full;
@@ -1290,7 +1294,21 @@ function doPost(e) {
       });
     }
 
-    // 3b. Per-event capacity check (E-Sports: Free Fire MAX capped at 30 teams)
+    // 3b. Closed event check & per-event capacity check (E-Sports: Free Fire MAX capped at 30 teams)
+    if (CLOSED_EVENTS[team.eventId]) {
+      return jsonResponse_({
+        ok: false,
+        code: "EVENT_FULL",
+        eventId: team.eventId,
+        field: "eventId",
+        fullEvents: getFullEvents_(rows, cfg),
+        message:
+          "Registrations for " +
+          team.eventName +
+          " are now closed. Please choose another event.",
+      });
+    }
+
     var eventLimit = getEventLimit_(team.eventId, cfg);
     if (eventLimit > 0) {
       var eventCount = countEventRegistered_(rows, team.eventId);

@@ -145,6 +145,12 @@ export const EVENT_MAP: Record<EventId, RegistrationEventMeta> = {
   expo: EXPO_META,
 };
 
+export const CLOSED_EVENTS: readonly EventId[] = ["esports"];
+
+export function isEventClosed(id: EventSelection): boolean {
+  return Boolean(id && (CLOSED_EVENTS as readonly string[]).includes(id));
+}
+
 export function getFeePerPersonInr(eventId: EventSelection): number {
   if (eventId && Object.prototype.hasOwnProperty.call(EVENT_MAP, eventId)) {
     return EVENT_MAP[eventId as EventId].feePerPersonInr;

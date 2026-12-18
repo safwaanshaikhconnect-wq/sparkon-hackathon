@@ -22,10 +22,12 @@ import {
   X,
 } from "lucide-react";
 import {
+  CLOSED_EVENTS,
   DAY1_EVENTS,
   EVENT_MAP,
   EXPO_META,
   getFeePerPersonInr,
+  isEventClosed,
   REGISTRATION_CONFIG,
   type EventId,
   type EventSelection,
@@ -316,6 +318,15 @@ export function RegistrationPageClient() {
     if (!eventParam || !isValidEventId(eventParam)) return;
 
     const meta = EVENT_MAP[eventParam];
+    if (isEventClosed(eventParam)) {
+      setTouched((prev) => ({ ...prev, eventId: true }));
+      setServerErrors((prev) => ({
+        ...prev,
+        eventId: `Registrations for ${meta.title} are now closed. Please choose another event.`,
+      }));
+      return;
+    }
+
     const initialMembers: MemberEntry[] = [];
     for (let i = 1; i < meta.minTeamSize; i++) {
       initialMembers.push(createEmptyMember(`m-${memberSeqRef.current++}`));
@@ -481,36 +492,39 @@ export function RegistrationPageClient() {
     }));
   };
 
-  const fullEvents = useMemo(
-    () => (statusState.kind === "ready" ? statusState.fullEvents : []),
-    [statusState]
-  );
+  const fullEvents = useMemo(() => {
+    const serverFull =
+      statusState.kind === "ready" ? statusState.fullEvents : [];
+    return Array.from(new Set([...CLOSED_EVENTS, ...serverFull]));
+  }, [statusState]);
 
   const isEventFull = useCallback(
     (id: EventSelection): boolean => Boolean(id && fullEvents.includes(id)),
     [fullEvents]
   );
 
+  const getUnavailableEventMessage = useCallback((id: EventId): string => {
+    const title = EVENT_MAP[id].title;
+    return isEventClosed(id)
+      ? `Registrations for ${title} are now closed. Please choose another event.`
+      : `Maximum registrations reached for ${title}. Please choose another event.`;
+  }, []);
+
   useEffect(() => {
     if (formData.eventId && fullEvents.includes(formData.eventId)) {
-      const title = EVENT_MAP[formData.eventId as EventId].title;
+      const msg = getUnavailableEventMessage(formData.eventId as EventId);
       setServerErrors((prev) =>
-        prev.eventId
-          ? prev
-          : {
-              ...prev,
-              eventId: `Maximum registrations reached for ${title}. Please choose another event.`,
-            }
+        prev.eventId ? prev : { ...prev, eventId: msg }
       );
     }
-  }, [formData.eventId, fullEvents]);
+  }, [formData.eventId, fullEvents, getUnavailableEventMessage]);
 
   const handleSelectEvent = (id: EventId) => {
     markTouched("eventId");
     if (isEventFull(id)) {
       setServerErrors((prev) => ({
         ...prev,
-        eventId: `Maximum registrations reached for ${EVENT_MAP[id].title}. Please choose another event.`,
+        eventId: getUnavailableEventMessage(id),
       }));
       return;
     }
@@ -666,7 +680,7 @@ export function RegistrationPageClient() {
     setServerErrors({});
 
     if (formData.eventId && isEventFull(formData.eventId)) {
-      const msg = `Maximum registrations reached for ${EVENT_MAP[formData.eventId as EventId].title}. Please choose another event.`;
+      const msg = getUnavailableEventMessage(formData.eventId as EventId);
       setServerErrors({ eventId: msg });
       focusFirstError({ eventId: msg });
       return;
@@ -824,7 +838,7 @@ export function RegistrationPageClient() {
 
   const validateStep = (id: StepId): boolean => {
     if (id === "event" && formData.eventId && isEventFull(formData.eventId)) {
-      const msg = `Maximum registrations reached for ${EVENT_MAP[formData.eventId as EventId].title}. Please choose another event.`;
+      const msg = getUnavailableEventMessage(formData.eventId as EventId);
       setTouched((prev) => ({ ...prev, eventId: true }));
       setServerErrors((prev) => ({ ...prev, eventId: msg }));
       focusKeys(["eventId"]);
@@ -1023,6 +1037,7 @@ export function RegistrationPageClient() {
   );
 
   const renderEventCard = (ev: RegistrationEventMeta) => {
+    const eventClosed = isEventClosed(ev.id);
     const eventFull = isEventFull(ev.id);
     const active = !eventFull && formData.eventId === ev.id;
     return (
@@ -1046,7 +1061,7 @@ export function RegistrationPageClient() {
           </span>
           {eventFull ? (
             <span className="shrink-0 rounded-full border border-red-400/40 bg-red-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-red-300">
-              Maximum registrations reached
+              {eventClosed ? "Registrations Closed" : "Maximum registrations reached"}
             </span>
           ) : (
             active && (
@@ -1061,7 +1076,9 @@ export function RegistrationPageClient() {
         </p>
         {eventFull ? (
           <p className="mt-2 text-[11px] leading-relaxed text-red-300/90">
-            Maximum registrations reached for this event.
+            {eventClosed
+              ? "Registrations for this event are now closed."
+              : "Maximum registrations reached for this event."}
           </p>
         ) : (
           active && (
