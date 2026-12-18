@@ -25,6 +25,10 @@ const fontBody = Space_Grotesk({
 
 export const metadata: Metadata = {
   title: "SPARKON 2K26 | Two-Day Inter-College Events & Innovation Expo",
+  icons: {
+    icon: "/favicon.ico",
+    apple: "/icon.png",
+  },
   description:
     "SPARKON 2K26 (December 21 & 22, 2026) at Karpagam Academy of Higher Education, Coimbatore — two-day inter-college technical & non-technical competitions and Student Innovation Expo, organised by Rotaract Club of KAHE, AI Spark Club, and the Department of AI & Data Science.",
   keywords: [
