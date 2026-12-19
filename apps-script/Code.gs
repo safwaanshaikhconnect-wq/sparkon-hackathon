@@ -25,7 +25,7 @@
 var DEFAULT_CAPACITY = 200;
 var DEFAULT_ESPORTS_CAPACITY = 30;
 var CLOSED_EVENTS = { esports: true, "reel-making": true };
-var DEFAULT_DEADLINE_IST = "2026-12-19T23:59:59+05:30";
+var DEFAULT_DEADLINE_IST = "";
 var DEFAULT_SHEET_NAME = "Registrations";
 var DEFAULT_PAYMENT_FOLDER_NAME = "SPARKON_2K26_Payment_Proofs";
 var WHATSAPP_GROUP_URL =
@@ -272,6 +272,10 @@ function findEventTabByTitle_(eventName) {
  * Computes current time explicitly in Asia/Kolkata (IST) and compares against deadlineIso.
  */
 function isPastDeadline_(now, deadlineIso) {
+  if (!deadlineIso || !String(deadlineIso).trim()) {
+    return false;
+  }
+
   var nowIstStr = Utilities.formatDate(
     now,
     TIMEZONE,
@@ -1289,7 +1293,7 @@ function doPost(e) {
       return jsonResponse_({
         ok: false,
         code: "CLOSED",
-        message: "Registrations closed on 19 December 2026 at 11:59 PM IST.",
+        message: "Registrations are currently closed.",
       });
     }
 

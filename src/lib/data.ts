@@ -371,7 +371,7 @@ export const FAQS: FaqItem[] = [
     number: "06",
     question: "What is the registration fee, deadline, and Day 2 prize rule?",
     answer:
-      "Registration closes on 19 December 2026. The fee is ₹100 per participant (₹50 per player for E-Sports: Free Fire MAX) with a ₹14,500 total prize pool. Prize distribution starts at 1:00 PM on Day 2 (December 22) — finalists must report on time and winners must be present in person, or prizes forfeit to the next-ranked team.",
+      "Online and on-spot registrations are open (excluding closed events). The fee is ₹100 per participant (₹50 per player for E-Sports: Free Fire MAX) with a ₹14,500 total prize pool. Prize distribution starts at 1:00 PM on Day 2 (December 22) — finalists must report on time and winners must be present in person, or prizes forfeit to the next-ranked team.",
   },
 ];
 
