@@ -190,6 +190,10 @@ function getConfig_() {
     openNorm !== "no" &&
     openNorm !== "closed";
 
+  var rawHostPin = props.getProperty("HOST_PIN");
+  var hostPin =
+    rawHostPin && String(rawHostPin).trim() ? String(rawHostPin).trim() : "";
+
   return {
     capacity: capacity,
     esportsCapacity: esportsCapacity,
@@ -200,6 +204,7 @@ function getConfig_() {
     paymentRequired: paymentRequired,
     sharedToken: sharedToken,
     registrationOpen: registrationOpen,
+    hostPin: hostPin,
   };
 }
 
@@ -1027,6 +1032,7 @@ function handleConfirmPayment_(cfg, payload) {
     if (
       existingTxn !== "" ||
       statusLower === "verified" ||
+      statusLower === "payment verified" ||
       statusLower === "pending verification"
     ) {
       return jsonResponse_({
@@ -1130,6 +1136,242 @@ function handleConfirmPayment_(cfg, payload) {
   });
 }
 
+function verifyHostPin_(cfg, payload) {
+  if (!cfg.hostPin) {
+    return jsonResponse_({
+      ok: false,
+      code: "HOST_PIN_NOT_SET",
+      message: "HOST_PIN is not set in Google Apps Script Properties.",
+    });
+  }
+  var providedPin = String((payload && payload.hostPin) || "").trim();
+  if (providedPin !== cfg.hostPin) {
+    return jsonResponse_({
+      ok: false,
+      code: "INVALID_PIN",
+      message: "Invalid Host PIN.",
+    });
+  }
+  return null;
+}
+
+function handleHostList_(cfg, payload) {
+  var pinError = verifyHostPin_(cfg, payload);
+  if (pinError) return pinError;
+
+  var ss = getSpreadsheet_(cfg);
+  var sheet = getOrInitTab_(ss, cfg.sheetName);
+  var rows = getDataRows_(sheet);
+  var teams = [];
+
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    var regId = String(row[1] || "").trim().toUpperCase();
+    if (!regId) continue;
+
+    var memberCols = [15, 18, 21, 24];
+    var members = [];
+    for (var m = 0; m < memberCols.length; m++) {
+      var mName = String(row[memberCols[m]] || "").trim();
+      if (mName) members.push(mName);
+    }
+
+    var teamSize = Number(row[11]) || 1;
+    var amountInr = Number(row[27]) || teamSize * FEE_PER_PERSON_INR;
+
+    teams.push({
+      registrationId: regId,
+      eventCategory: String(row[2] || "").trim(),
+      eventName: String(row[3] || "").trim(),
+      expoProjectTitle: String(row[4] || "").trim(),
+      teamName: String(row[5] || "").trim(),
+      college: String(row[8] || "").trim(),
+      department: String(row[9] || "").trim(),
+      year: String(row[10] || "").trim(),
+      teamSize: teamSize,
+      leaderName: String(row[12] || "").trim(),
+      leaderPhone: String(row[13] || "").replace(/^'/, "").trim(),
+      leaderEmail: String(row[14] || "").trim(),
+      members: members,
+      amountInr: amountInr,
+      paymentStatus: String(row[28] || "").trim() || "Awaiting Payment",
+      paymentRef: String(row[29] || "").replace(/^'/, "").trim(),
+      paymentProofUrl: String(row[30] || "").trim(),
+      notes: String(row[31] || "").trim(),
+    });
+  }
+
+  return jsonResponse_({
+    ok: true,
+    syncedAtIst: Utilities.formatDate(new Date(), TIMEZONE, "hh:mm:ss a"),
+    teams: teams,
+  });
+}
+
+function handleHostVerify_(cfg, payload) {
+  var pinError = verifyHostPin_(cfg, payload);
+  if (pinError) return pinError;
+
+  var targetId = String((payload && payload.registrationId) || "")
+    .trim()
+    .toUpperCase();
+  if (!targetId) {
+    return jsonResponse_({
+      ok: false,
+      code: "VALIDATION_ERROR",
+      message: "Registration ID is required.",
+    });
+  }
+
+  var rawMethod = String((payload && payload.paymentMethod) || "Cash").trim();
+  var paymentMethod =
+    rawMethod === "UPI" || rawMethod === "Online UPI" || rawMethod === "Cash"
+      ? rawMethod
+      : "Cash";
+  var referenceNote = String((payload && payload.referenceNote) || "")
+    .trim()
+    .slice(0, 80);
+  var hostName = String((payload && payload.hostName) || "")
+    .trim()
+    .slice(0, 60);
+  var undo = Boolean(payload && payload.undo);
+
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(LOCK_TIMEOUT_MS);
+  } catch (err) {
+    return jsonResponse_({
+      ok: false,
+      code: "BUSY",
+      message: "Server is busy. Please retry in a few seconds.",
+    });
+  }
+
+  try {
+    var ss = getSpreadsheet_(cfg);
+    var sheet = getOrInitTab_(ss, cfg.sheetName);
+    var rows = getDataRows_(sheet);
+    var matchIdx = -1;
+
+    for (var r = 0; r < rows.length; r++) {
+      var rId = String(rows[r][1] || "").trim().toUpperCase();
+      if (rId === targetId) {
+        matchIdx = r;
+        break;
+      }
+    }
+
+    if (matchIdx === -1) {
+      return jsonResponse_({
+        ok: false,
+        code: "NOT_FOUND",
+        message: "Registration " + targetId + " was not found.",
+      });
+    }
+
+    var matchedRow = rows[matchIdx];
+    var canonicalId = String(matchedRow[1] || "").trim().toUpperCase();
+    var eventName = String(matchedRow[3] || "").trim();
+    var existingStatus = String(matchedRow[28] || "").trim();
+    var existingStatusLower = existingStatus.toLowerCase();
+    var existingRef = String(matchedRow[29] || "").replace(/^'/, "").trim();
+    var existingProofUrl = String(matchedRow[30] || "").trim();
+    var existingNotes = String(matchedRow[31] || "").trim();
+
+    if (
+      !undo &&
+      (existingStatusLower === "payment verified" ||
+        existingStatusLower === "verified")
+    ) {
+      return jsonResponse_({
+        ok: true,
+        alreadyVerified: true,
+        registrationId: canonicalId,
+        paymentStatus: existingStatus,
+        paymentRef: existingRef,
+        notes: existingNotes,
+        message: canonicalId + " is already marked as Payment Verified.",
+      });
+    }
+
+    var stamp = Utilities.formatDate(new Date(), TIMEZONE, "dd-MMM hh:mm a");
+    var newStatus = "";
+    var newRef = "";
+    var audit = "";
+
+    if (!undo) {
+      newStatus = "Payment Verified";
+      if (paymentMethod === "Online UPI" && existingRef) {
+        newRef = existingRef;
+      } else if (referenceNote) {
+        newRef = paymentMethod + " — " + referenceNote;
+      } else {
+        newRef = paymentMethod + " (On-Spot)";
+      }
+      audit =
+        "Verified (" +
+        paymentMethod +
+        ")" +
+        (hostName ? " by " + hostName : "") +
+        " at " +
+        stamp;
+    } else {
+      newStatus = existingProofUrl ? "Pending Verification" : "Awaiting Payment";
+      newRef = existingProofUrl ? existingRef : "";
+      audit = "Reverted" + (hostName ? " by " + hostName : "") + " at " + stamp;
+    }
+
+    var newNotes = existingNotes ? existingNotes + " | " + audit : audit;
+
+    // Update cols 29 (Status), 30 (Ref), and 32 (Notes) individually to preserve col 31 (Payment Proof URL)
+    var rowNum = matchIdx + 2;
+    var statusCell = sheet.getRange(rowNum, 29, 1, 2);
+    statusCell.setNumberFormat("@");
+    statusCell.setValues([[newStatus, sanitizeCell_(newRef)]]);
+    var notesCell = sheet.getRange(rowNum, 32, 1, 1);
+    notesCell.setNumberFormat("@");
+    notesCell.setValue(sanitizeCell_(newNotes));
+
+    // Mirror update into the matching event-wise tab if present
+    var eventTab = findEventTabByTitle_(eventName);
+    if (eventTab && eventTab !== cfg.sheetName) {
+      var eventSheet = ss.getSheetByName(eventTab);
+      if (eventSheet) {
+        var eventRows = getDataRows_(eventSheet);
+        for (var er = 0; er < eventRows.length; er++) {
+          if (
+            String(eventRows[er][1] || "").trim().toUpperCase() === canonicalId
+          ) {
+            var evRowNum = er + 2;
+            var evStatusCell = eventSheet.getRange(evRowNum, 29, 1, 2);
+            evStatusCell.setNumberFormat("@");
+            evStatusCell.setValues([[newStatus, sanitizeCell_(newRef)]]);
+            var evNotesCell = eventSheet.getRange(evRowNum, 32, 1, 1);
+            evNotesCell.setNumberFormat("@");
+            evNotesCell.setValue(sanitizeCell_(newNotes));
+            break;
+          }
+        }
+      }
+    }
+
+    SpreadsheetApp.flush();
+
+    return jsonResponse_({
+      ok: true,
+      registrationId: canonicalId,
+      paymentStatus: newStatus,
+      paymentRef: newRef,
+      notes: newNotes,
+      message: undo
+        ? "Verification reverted for " + canonicalId + "."
+        : "Payment verified for " + canonicalId + ".",
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 function doGet() {
   try {
     var cfg = getConfig_();
@@ -1196,6 +1438,16 @@ function doPost(e) {
       code: "UNAUTHORIZED",
       message: "Unauthorized submission.",
     });
+  }
+
+  var earlyAction = String((payload && payload.action) || "")
+    .trim()
+    .toLowerCase();
+  if (earlyAction === "host_list") {
+    return handleHostList_(cfg, payload);
+  }
+  if (earlyAction === "host_verify") {
+    return handleHostVerify_(cfg, payload);
   }
 
   if (payload && String(payload.honeypot || "").trim() !== "") {

@@ -102,9 +102,49 @@ export async function fetchRegistrationStatus(): Promise<StatusFetchResult> {
   }
 }
 
-async function postToAppsScript(
-  payload: RegistrationPayload | PaymentConfirmPayload
-): Promise<RegistrationSubmitResponse> {
+export type HostPaymentMethod = "Cash" | "UPI" | "Online UPI";
+
+export interface HostTeamRecord {
+  registrationId: string;
+  eventCategory: string;
+  eventName: string;
+  expoProjectTitle: string;
+  teamName: string;
+  college: string;
+  department: string;
+  year: string;
+  teamSize: number;
+  leaderName: string;
+  leaderPhone: string;
+  leaderEmail: string;
+  members: string[];
+  amountInr: number;
+  paymentStatus: string;
+  paymentRef: string;
+  paymentProofUrl: string;
+  notes: string;
+}
+
+export interface HostListResponse {
+  ok: boolean;
+  code?: string;
+  message?: string;
+  syncedAtIst?: string;
+  teams?: HostTeamRecord[];
+}
+
+export interface HostVerifyResponse {
+  ok: boolean;
+  code?: string;
+  message?: string;
+  alreadyVerified?: boolean;
+  registrationId?: string;
+  paymentStatus?: string;
+  paymentRef?: string;
+  notes?: string;
+}
+
+async function postToAppsScript<T>(payload: Record<string, unknown>): Promise<T> {
   const url = REGISTRATION_CONFIG.scriptUrl;
   if (!url) {
     return {
@@ -112,7 +152,7 @@ async function postToAppsScript(
       code: "UNCONFIGURED",
       message:
         "Registration backend URL is not configured yet. Please contact the organizers.",
-    };
+    } as T;
   }
 
   try {
@@ -129,16 +169,16 @@ async function postToAppsScript(
     });
 
     const text = await res.text();
-    let parsed: RegistrationSubmitResponse;
+    let parsed: T;
     try {
-      parsed = JSON.parse(text) as RegistrationSubmitResponse;
+      parsed = JSON.parse(text) as T;
     } catch {
       return {
         ok: false,
         code: "INVALID_RESPONSE",
         message:
           "Server returned an unexpected response. Please try again in a moment.",
-      };
+      } as T;
     }
 
     return parsed;
@@ -148,18 +188,50 @@ async function postToAppsScript(
       code: "NETWORK_ERROR",
       message:
         "Network error while submitting. Your entered details are preserved — please retry.",
-    };
+    } as T;
   }
 }
 
 export async function submitRegistration(
   payload: RegistrationPayload
 ): Promise<RegistrationSubmitResponse> {
-  return postToAppsScript(payload);
+  return postToAppsScript<RegistrationSubmitResponse>(
+    payload as unknown as Record<string, unknown>
+  );
 }
 
 export async function submitPaymentConfirmation(
   payload: PaymentConfirmPayload
 ): Promise<RegistrationSubmitResponse> {
-  return postToAppsScript(payload);
+  return postToAppsScript<RegistrationSubmitResponse>(
+    payload as unknown as Record<string, unknown>
+  );
+}
+
+export async function fetchHostTeams(hostPin: string): Promise<HostListResponse> {
+  return postToAppsScript<HostListResponse>({
+    token: REGISTRATION_CONFIG.sharedToken,
+    action: "host_list",
+    hostPin: hostPin.trim(),
+  });
+}
+
+export async function verifyHostPayment(params: {
+  hostPin: string;
+  registrationId: string;
+  paymentMethod: HostPaymentMethod;
+  referenceNote?: string;
+  hostName?: string;
+  undo?: boolean;
+}): Promise<HostVerifyResponse> {
+  return postToAppsScript<HostVerifyResponse>({
+    token: REGISTRATION_CONFIG.sharedToken,
+    action: "host_verify",
+    hostPin: params.hostPin.trim(),
+    registrationId: params.registrationId,
+    paymentMethod: params.paymentMethod,
+    referenceNote: params.referenceNote?.trim() ?? "",
+    hostName: params.hostName?.trim() ?? "",
+    undo: Boolean(params.undo),
+  });
 }
