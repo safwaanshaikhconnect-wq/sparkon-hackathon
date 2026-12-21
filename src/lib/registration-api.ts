@@ -139,6 +139,7 @@ export interface HostVerifyResponse {
   message?: string;
   alreadyVerified?: boolean;
   registrationId?: string;
+  amountInr?: number;
   paymentStatus?: string;
   paymentRef?: string;
   notes?: string;
@@ -220,11 +221,12 @@ export async function verifyHostPayment(params: {
   hostPin: string;
   registrationId: string;
   paymentMethod: HostPaymentMethod;
+  amountInr?: number;
   referenceNote?: string;
   hostName?: string;
   undo?: boolean;
 }): Promise<HostVerifyResponse> {
-  return postToAppsScript<HostVerifyResponse>({
+  const body: Record<string, unknown> = {
     token: REGISTRATION_CONFIG.sharedToken,
     action: "host_verify",
     hostPin: params.hostPin.trim(),
@@ -233,5 +235,9 @@ export async function verifyHostPayment(params: {
     referenceNote: params.referenceNote?.trim() ?? "",
     hostName: params.hostName?.trim() ?? "",
     undo: Boolean(params.undo),
-  });
+  };
+  if (typeof params.amountInr === "number" && Number.isFinite(params.amountInr)) {
+    body.amountInr = Math.round(params.amountInr);
+  }
+  return postToAppsScript<HostVerifyResponse>(body);
 }

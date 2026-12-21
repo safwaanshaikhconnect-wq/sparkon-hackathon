@@ -63,6 +63,7 @@ export function HostDeskClient() {
   const [eventFilter, setEventFilter] = useState("all");
 
   const [refNotes, setRefNotes] = useState<Record<string, string>>({});
+  const [customAmounts, setCustomAmounts] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmUndoId, setConfirmUndoId] = useState<string | null>(null);
 
@@ -162,7 +163,8 @@ export function HostDeskClient() {
   const handleVerify = async (
     team: HostTeamRecord,
     method: HostPaymentMethod,
-    undo = false
+    undo = false,
+    overrideAmount?: number
   ) => {
     setBusyId(team.registrationId);
     setBanner(null);
@@ -172,6 +174,7 @@ export function HostDeskClient() {
       hostPin,
       registrationId: team.registrationId,
       paymentMethod: method,
+      amountInr: undo ? undefined : overrideAmount,
       referenceNote: undo ? "" : refNotes[team.registrationId] ?? "",
       hostName: hostName.trim(),
       undo,
@@ -192,6 +195,12 @@ export function HostDeskClient() {
         item.registrationId === team.registrationId
           ? {
               ...item,
+              amountInr:
+                typeof res.amountInr === "number"
+                  ? res.amountInr
+                  : !undo && typeof overrideAmount === "number"
+                    ? overrideAmount
+                    : item.amountInr,
               paymentStatus: res.paymentStatus ?? item.paymentStatus,
               paymentRef: res.paymentRef ?? item.paymentRef,
               notes: res.notes ?? item.notes,
@@ -202,6 +211,11 @@ export function HostDeskClient() {
 
     if (!undo) {
       setRefNotes((prev) => {
+        const next = { ...prev };
+        delete next[team.registrationId];
+        return next;
+      });
+      setCustomAmounts((prev) => {
         const next = { ...prev };
         delete next[team.registrationId];
         return next;
@@ -561,6 +575,18 @@ export function HostDeskClient() {
                 team.paymentStatus.trim().toLowerCase() ===
                   "pending verification";
               const isBusy = busyId === team.registrationId;
+              const rawAmount =
+                customAmounts[team.registrationId] ?? String(team.amountInr);
+              const parsedNum = Number(rawAmount);
+              const effectiveAmount =
+                rawAmount.trim() !== "" &&
+                Number.isFinite(parsedNum) &&
+                parsedNum >= 0 &&
+                parsedNum <= 100000
+                  ? Math.round(parsedNum)
+                  : null;
+              const isAdjusted =
+                effectiveAmount !== null && effectiveAmount !== team.amountInr;
 
               return (
                 <article
@@ -665,15 +691,93 @@ export function HostDeskClient() {
                     <div className="lg:w-72 shrink-0 flex flex-col gap-3 pt-4 lg:pt-0 border-t lg:border-t-0 lg:border-l border-[var(--border)] lg:pl-5">
                       <div className="flex items-baseline justify-between lg:flex-col lg:items-end">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--muted)]">
-                          Amount Payable
+                          {verified ? "Amount Paid" : "Amount Payable"}
                         </span>
-                        <span className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--lime)]">
-                          {formatInr(team.amountInr)}
-                        </span>
+                        {verified ? (
+                          <span className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--lime)]">
+                            {formatInr(team.amountInr)}
+                          </span>
+                        ) : (
+                          <div className="flex items-center gap-1.5 mt-1">
+                            <span className="font-display text-xl font-extrabold text-[var(--lime)]">
+                              ₹
+                            </span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={100000}
+                              step={10}
+                              inputMode="numeric"
+                              aria-label={`Payment amount for ${team.registrationId}`}
+                              value={rawAmount}
+                              onChange={(e) =>
+                                setCustomAmounts((prev) => ({
+                                  ...prev,
+                                  [team.registrationId]: e.target.value,
+                                }))
+                              }
+                              className="w-28 rounded-lg border border-[var(--border-lime)] bg-[var(--bg)] px-2.5 py-1.5 text-right font-display text-xl font-extrabold text-[var(--lime)] focus:outline-none focus:border-[var(--lime)]"
+                            />
+                          </div>
+                        )}
                       </div>
 
                       {!verified ? (
                         <>
+                          {team.amountInr > 0 && (
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setCustomAmounts((prev) => ({
+                                    ...prev,
+                                    [team.registrationId]: String(
+                                      Math.max(0, (effectiveAmount ?? team.amountInr) - 100)
+                                    ),
+                                  }))
+                                }
+                                className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-[10px] font-bold text-[var(--muted)] hover:border-[var(--lime)] hover:text-[var(--lime)] cursor-pointer"
+                              >
+                                -₹100
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setCustomAmounts((prev) => ({
+                                    ...prev,
+                                    [team.registrationId]: String(
+                                      Math.max(0, (effectiveAmount ?? team.amountInr) - 50)
+                                    ),
+                                  }))
+                                }
+                                className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-[10px] font-bold text-[var(--muted)] hover:border-[var(--lime)] hover:text-[var(--lime)] cursor-pointer"
+                              >
+                                -₹50
+                              </button>
+                              {isAdjusted && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setCustomAmounts((prev) => {
+                                      const next = { ...prev };
+                                      delete next[team.registrationId];
+                                      return next;
+                                    })
+                                  }
+                                  className="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 py-1 text-[10px] font-bold text-amber-300 hover:border-amber-300 cursor-pointer"
+                                >
+                                  Reset
+                                </button>
+                              )}
+                            </div>
+                          )}
+
+                          {isAdjusted && (
+                            <p className="text-[11px] text-amber-300/90 text-right">
+                              Adjusted from {formatInr(team.amountInr)}
+                            </p>
+                          )}
+
                           <input
                             type="text"
                             value={refNotes[team.registrationId] ?? ""}
@@ -689,8 +793,11 @@ export function HostDeskClient() {
                           <div className="grid grid-cols-1 gap-2">
                             <button
                               type="button"
-                              disabled={isBusy}
-                              onClick={() => void handleVerify(team, "Cash")}
+                              disabled={isBusy || effectiveAmount === null}
+                              onClick={() =>
+                                effectiveAmount !== null &&
+                                void handleVerify(team, "Cash", false, effectiveAmount)
+                              }
                               className="w-full rounded-xl bg-[var(--lime)] hover:brightness-105 disabled:opacity-60 text-[#111111] font-bold text-xs uppercase tracking-wider py-2.5 px-3 inline-flex items-center justify-center gap-2 transition cursor-pointer"
                             >
                               {isBusy ? (
@@ -698,15 +805,24 @@ export function HostDeskClient() {
                               ) : (
                                 <Banknote size={15} />
                               )}
-                              <span>Verify Cash ({formatInr(team.amountInr)})</span>
+                              <span>
+                                Verify Cash (
+                                {effectiveAmount !== null
+                                  ? formatInr(effectiveAmount)
+                                  : "—"}
+                                )
+                              </span>
                             </button>
                             <button
                               type="button"
-                              disabled={isBusy}
+                              disabled={isBusy || effectiveAmount === null}
                               onClick={() =>
+                                effectiveAmount !== null &&
                                 void handleVerify(
                                   team,
-                                  team.paymentProofUrl ? "Online UPI" : "UPI"
+                                  team.paymentProofUrl ? "Online UPI" : "UPI",
+                                  false,
+                                  effectiveAmount
                                 )
                               }
                               className="w-full rounded-xl border border-emerald-400/50 bg-emerald-500/15 hover:bg-emerald-500/25 disabled:opacity-60 text-emerald-200 font-bold text-xs uppercase tracking-wider py-2.5 px-3 inline-flex items-center justify-center gap-2 transition cursor-pointer"
@@ -718,8 +834,8 @@ export function HostDeskClient() {
                               )}
                               <span>
                                 {team.paymentProofUrl
-                                  ? `Approve Online UPI (${formatInr(team.amountInr)})`
-                                  : `Verify UPI (${formatInr(team.amountInr)})`}
+                                  ? `Approve Online UPI (${effectiveAmount !== null ? formatInr(effectiveAmount) : "—"})`
+                                  : `Verify UPI (${effectiveAmount !== null ? formatInr(effectiveAmount) : "—"})`}
                               </span>
                             </button>
                           </div>

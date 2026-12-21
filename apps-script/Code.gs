@@ -1272,6 +1272,9 @@ function handleHostVerify_(cfg, payload) {
     var matchedRow = rows[matchIdx];
     var canonicalId = String(matchedRow[1] || "").trim().toUpperCase();
     var eventName = String(matchedRow[3] || "").trim();
+    var existingAmount =
+      Number(matchedRow[27]) ||
+      (Number(matchedRow[11]) || 1) * FEE_PER_PERSON_INR;
     var existingStatus = String(matchedRow[28] || "").trim();
     var existingStatusLower = existingStatus.toLowerCase();
     var existingRef = String(matchedRow[29] || "").replace(/^'/, "").trim();
@@ -1287,11 +1290,31 @@ function handleHostVerify_(cfg, payload) {
         ok: true,
         alreadyVerified: true,
         registrationId: canonicalId,
+        amountInr: existingAmount,
         paymentStatus: existingStatus,
         paymentRef: existingRef,
         notes: existingNotes,
         message: canonicalId + " is already marked as Payment Verified.",
       });
+    }
+
+    var finalAmount = existingAmount;
+    if (
+      !undo &&
+      payload &&
+      payload.amountInr !== undefined &&
+      payload.amountInr !== null &&
+      String(payload.amountInr).trim() !== ""
+    ) {
+      var parsedAmount = Math.round(Number(payload.amountInr));
+      if (!isFinite(parsedAmount) || parsedAmount < 0 || parsedAmount > 100000) {
+        return jsonResponse_({
+          ok: false,
+          code: "VALIDATION_ERROR",
+          message: "Please enter a valid payment amount between ₹0 and ₹1,00,000.",
+        });
+      }
+      finalAmount = parsedAmount;
     }
 
     var stamp = Utilities.formatDate(new Date(), TIMEZONE, "dd-MMM hh:mm a");
@@ -1312,6 +1335,9 @@ function handleHostVerify_(cfg, payload) {
         "Verified (" +
         paymentMethod +
         ")" +
+        (finalAmount !== existingAmount
+          ? " — Rs." + finalAmount + " (was Rs." + existingAmount + ")"
+          : "") +
         (hostName ? " by " + hostName : "") +
         " at " +
         stamp;
@@ -1323,8 +1349,11 @@ function handleHostVerify_(cfg, payload) {
 
     var newNotes = existingNotes ? existingNotes + " | " + audit : audit;
 
-    // Update cols 29 (Status), 30 (Ref), and 32 (Notes) individually to preserve col 31 (Payment Proof URL)
+    // Update cols 28 (Amount), 29 (Status), 30 (Ref), and 32 (Notes) individually to preserve col 31 (Payment Proof URL)
     var rowNum = matchIdx + 2;
+    if (!undo && finalAmount !== existingAmount) {
+      sheet.getRange(rowNum, 28, 1, 1).setValue(finalAmount);
+    }
     var statusCell = sheet.getRange(rowNum, 29, 1, 2);
     statusCell.setNumberFormat("@");
     statusCell.setValues([[newStatus, sanitizeCell_(newRef)]]);
@@ -1343,6 +1372,9 @@ function handleHostVerify_(cfg, payload) {
             String(eventRows[er][1] || "").trim().toUpperCase() === canonicalId
           ) {
             var evRowNum = er + 2;
+            if (!undo && finalAmount !== existingAmount) {
+              eventSheet.getRange(evRowNum, 28, 1, 1).setValue(finalAmount);
+            }
             var evStatusCell = eventSheet.getRange(evRowNum, 29, 1, 2);
             evStatusCell.setNumberFormat("@");
             evStatusCell.setValues([[newStatus, sanitizeCell_(newRef)]]);
@@ -1360,12 +1392,13 @@ function handleHostVerify_(cfg, payload) {
     return jsonResponse_({
       ok: true,
       registrationId: canonicalId,
+      amountInr: undo ? existingAmount : finalAmount,
       paymentStatus: newStatus,
       paymentRef: newRef,
       notes: newNotes,
       message: undo
         ? "Verification reverted for " + canonicalId + "."
-        : "Payment verified for " + canonicalId + ".",
+        : "Payment verified for " + canonicalId + " (₹" + finalAmount + ").",
     });
   } finally {
     lock.releaseLock();
