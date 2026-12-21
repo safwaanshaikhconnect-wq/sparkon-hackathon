@@ -1159,53 +1159,63 @@ function handleHostList_(cfg, payload) {
   var pinError = verifyHostPin_(cfg, payload);
   if (pinError) return pinError;
 
-  var ss = getSpreadsheet_(cfg);
-  var sheet = getOrInitTab_(ss, cfg.sheetName);
-  var rows = getDataRows_(sheet);
-  var teams = [];
+  try {
+    var ss = getSpreadsheet_(cfg);
+    var sheet = getOrInitTab_(ss, cfg.sheetName);
+    var rows = getDataRows_(sheet);
+    var teams = [];
 
-  for (var i = 0; i < rows.length; i++) {
-    var row = rows[i];
-    var regId = String(row[1] || "").trim().toUpperCase();
-    if (!regId) continue;
+    for (var i = 0; i < rows.length; i++) {
+      var row = rows[i];
+      var regId = String(row[1] || "").trim().toUpperCase();
+      if (!regId) continue;
 
-    var memberCols = [15, 18, 21, 24];
-    var members = [];
-    for (var m = 0; m < memberCols.length; m++) {
-      var mName = String(row[memberCols[m]] || "").trim();
-      if (mName) members.push(mName);
+      var memberCols = [15, 18, 21, 24];
+      var members = [];
+      for (var m = 0; m < memberCols.length; m++) {
+        var mName = String(row[memberCols[m]] || "").trim();
+        if (mName) members.push(mName);
+      }
+
+      var teamSize = Number(row[11]) || 1;
+      var amountInr = Number(row[27]) || teamSize * FEE_PER_PERSON_INR;
+
+      teams.push({
+        registrationId: regId,
+        eventCategory: String(row[2] || "").trim(),
+        eventName: String(row[3] || "").trim(),
+        expoProjectTitle: String(row[4] || "").trim(),
+        teamName: String(row[5] || "").trim(),
+        college: String(row[8] || "").trim(),
+        department: String(row[9] || "").trim(),
+        year: String(row[10] || "").trim(),
+        teamSize: teamSize,
+        leaderName: String(row[12] || "").trim(),
+        leaderPhone: String(row[13] || "").replace(/^'/, "").trim(),
+        leaderEmail: String(row[14] || "").trim(),
+        members: members,
+        amountInr: amountInr,
+        paymentStatus: String(row[28] || "").trim() || "Awaiting Payment",
+        paymentRef: String(row[29] || "").replace(/^'/, "").trim(),
+        paymentProofUrl: String(row[30] || "").trim(),
+        notes: String(row[31] || "").trim(),
+      });
     }
 
-    var teamSize = Number(row[11]) || 1;
-    var amountInr = Number(row[27]) || teamSize * FEE_PER_PERSON_INR;
-
-    teams.push({
-      registrationId: regId,
-      eventCategory: String(row[2] || "").trim(),
-      eventName: String(row[3] || "").trim(),
-      expoProjectTitle: String(row[4] || "").trim(),
-      teamName: String(row[5] || "").trim(),
-      college: String(row[8] || "").trim(),
-      department: String(row[9] || "").trim(),
-      year: String(row[10] || "").trim(),
-      teamSize: teamSize,
-      leaderName: String(row[12] || "").trim(),
-      leaderPhone: String(row[13] || "").replace(/^'/, "").trim(),
-      leaderEmail: String(row[14] || "").trim(),
-      members: members,
-      amountInr: amountInr,
-      paymentStatus: String(row[28] || "").trim() || "Awaiting Payment",
-      paymentRef: String(row[29] || "").replace(/^'/, "").trim(),
-      paymentProofUrl: String(row[30] || "").trim(),
-      notes: String(row[31] || "").trim(),
+    return jsonResponse_({
+      ok: true,
+      syncedAtIst: Utilities.formatDate(new Date(), TIMEZONE, "hh:mm:ss a"),
+      teams: teams,
+    });
+  } catch (err) {
+    return jsonResponse_({
+      ok: false,
+      code: "SERVER_ERROR",
+      message:
+        "Could not load sheet: " +
+        (err && err.message ? err.message : String(err)),
     });
   }
-
-  return jsonResponse_({
-    ok: true,
-    syncedAtIst: Utilities.formatDate(new Date(), TIMEZONE, "hh:mm:ss a"),
-    teams: teams,
-  });
 }
 
 function handleHostVerify_(cfg, payload) {
@@ -1361,30 +1371,34 @@ function handleHostVerify_(cfg, payload) {
     notesCell.setNumberFormat("@");
     notesCell.setValue(sanitizeCell_(newNotes));
 
-    // Mirror update into the matching event-wise tab if present
-    var eventTab = findEventTabByTitle_(eventName);
-    if (eventTab && eventTab !== cfg.sheetName) {
-      var eventSheet = ss.getSheetByName(eventTab);
-      if (eventSheet) {
-        var eventRows = getDataRows_(eventSheet);
-        for (var er = 0; er < eventRows.length; er++) {
-          if (
-            String(eventRows[er][1] || "").trim().toUpperCase() === canonicalId
-          ) {
-            var evRowNum = er + 2;
-            if (!undo && finalAmount !== existingAmount) {
-              eventSheet.getRange(evRowNum, 28, 1, 1).setValue(finalAmount);
+    // Mirror update into the matching event-wise tab if present (best-effort)
+    try {
+      var eventTab = findEventTabByTitle_(eventName);
+      if (eventTab && eventTab !== cfg.sheetName) {
+        var eventSheet = ss.getSheetByName(eventTab);
+        if (eventSheet) {
+          var eventRows = getDataRows_(eventSheet);
+          for (var er = 0; er < eventRows.length; er++) {
+            if (
+              String(eventRows[er][1] || "").trim().toUpperCase() === canonicalId
+            ) {
+              var evRowNum = er + 2;
+              if (!undo && finalAmount !== existingAmount) {
+                eventSheet.getRange(evRowNum, 28, 1, 1).setValue(finalAmount);
+              }
+              var evStatusCell = eventSheet.getRange(evRowNum, 29, 1, 2);
+              evStatusCell.setNumberFormat("@");
+              evStatusCell.setValues([[newStatus, sanitizeCell_(newRef)]]);
+              var evNotesCell = eventSheet.getRange(evRowNum, 32, 1, 1);
+              evNotesCell.setNumberFormat("@");
+              evNotesCell.setValue(sanitizeCell_(newNotes));
+              break;
             }
-            var evStatusCell = eventSheet.getRange(evRowNum, 29, 1, 2);
-            evStatusCell.setNumberFormat("@");
-            evStatusCell.setValues([[newStatus, sanitizeCell_(newRef)]]);
-            var evNotesCell = eventSheet.getRange(evRowNum, 32, 1, 1);
-            evNotesCell.setNumberFormat("@");
-            evNotesCell.setValue(sanitizeCell_(newNotes));
-            break;
           }
         }
       }
+    } catch (mirrorErr) {
+      Logger.log("Event tab mirror error (host_verify): " + mirrorErr);
     }
 
     SpreadsheetApp.flush();
@@ -1399,6 +1413,14 @@ function handleHostVerify_(cfg, payload) {
       message: undo
         ? "Verification reverted for " + canonicalId + "."
         : "Payment verified for " + canonicalId + " (₹" + finalAmount + ").",
+    });
+  } catch (err) {
+    return jsonResponse_({
+      ok: false,
+      code: "SERVER_ERROR",
+      message:
+        "Sheet update failed: " +
+        (err && err.message ? err.message : String(err)),
     });
   } finally {
     lock.releaseLock();

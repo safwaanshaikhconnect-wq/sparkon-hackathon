@@ -64,6 +64,7 @@ export function HostDeskClient() {
 
   const [refNotes, setRefNotes] = useState<Record<string, string>>({});
   const [customAmounts, setCustomAmounts] = useState<Record<string, string>>({});
+  const [cardErrors, setCardErrors] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmUndoId, setConfirmUndoId] = useState<string | null>(null);
 
@@ -169,6 +170,11 @@ export function HostDeskClient() {
     setBusyId(team.registrationId);
     setBanner(null);
     setConfirmUndoId(null);
+    setCardErrors((prev) => {
+      const next = { ...prev };
+      delete next[team.registrationId];
+      return next;
+    });
 
     const res = await verifyHostPayment({
       hostPin,
@@ -183,10 +189,15 @@ export function HostDeskClient() {
     setBusyId(null);
 
     if (!res.ok) {
+      const errMsg = res.message || `Failed to update ${team.registrationId}.`;
       setBanner({
         kind: "error",
-        text: res.message || `Failed to update ${team.registrationId}.`,
+        text: errMsg,
       });
+      setCardErrors((prev) => ({
+        ...prev,
+        [team.registrationId]: errMsg,
+      }));
       return;
     }
 
@@ -721,6 +732,13 @@ export function HostDeskClient() {
                           </div>
                         )}
                       </div>
+
+                      {cardErrors[team.registrationId] && (
+                        <div className="rounded-lg border border-red-400/40 bg-red-500/15 px-3 py-2 text-[11px] text-red-200 flex items-start gap-2">
+                          <AlertCircle size={13} className="shrink-0 mt-0.5 text-red-300" />
+                          <span>{cardErrors[team.registrationId]}</span>
+                        </div>
+                      )}
 
                       {!verified ? (
                         <>
