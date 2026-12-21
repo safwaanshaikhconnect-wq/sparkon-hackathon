@@ -22,9 +22,9 @@
  *  - Deploy as Web App: Execute as "Me", Who has access "Anyone"
  */
 
-var DEFAULT_CAPACITY = 200;
-var DEFAULT_ESPORTS_CAPACITY = 30;
-var CLOSED_EVENTS = { esports: true, "reel-making": true, hackathon: true };
+var DEFAULT_CAPACITY = 10000;
+var DEFAULT_ESPORTS_CAPACITY = 10000;
+var CLOSED_EVENTS = {};
 var DEFAULT_DEADLINE_IST = "";
 var DEFAULT_SHEET_NAME = "Registrations";
 var DEFAULT_PAYMENT_FOLDER_NAME = "SPARKON_2K26_Payment_Proofs";

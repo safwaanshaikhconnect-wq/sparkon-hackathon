@@ -145,11 +145,7 @@ export const EVENT_MAP: Record<EventId, RegistrationEventMeta> = {
   expo: EXPO_META,
 };
 
-export const CLOSED_EVENTS: readonly EventId[] = [
-  "esports",
-  "reel-making",
-  "hackathon",
-];
+export const CLOSED_EVENTS: readonly EventId[] = [];
 
 export function isEventClosed(id: EventSelection): boolean {
   return Boolean(id && (CLOSED_EVENTS as readonly string[]).includes(id));
